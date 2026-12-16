@@ -94,6 +94,25 @@ describe('createFileMessageStore', () => {
     expect(restored?.messageTimestamp).toBe(1712345678);
   });
 
+  it.each(['flush', 'compact'] as const)('round-trips Uint8Array fields after %s', async (method) => {
+    const dir = await tempDir();
+    const bytes = Uint8Array.from([99, 0, 1, 250, 255, 99]).subarray(1, 5);
+    const store = await createFileMessageStore({ dir });
+    store.set(
+      msg(CHAT, 'typed-media', 100, {
+        imageMessage: { mimetype: 'image/jpeg', fileSha256: bytes, mediaKey: new Uint8Array(0) },
+      }),
+    );
+    await store[method]();
+
+    const reopened = await createFileMessageStore({ dir });
+    const image = reopened.get(CHAT, 'typed-media')?.message?.imageMessage;
+    expect(image?.fileSha256).toBeInstanceOf(Uint8Array);
+    expect(image?.fileSha256).toEqual(Buffer.from([0, 1, 250, 255]));
+    expect(image?.mediaKey).toBeInstanceOf(Uint8Array);
+    expect(image?.mediaKey).toEqual(Buffer.alloc(0));
+  });
+
   it('skips corrupt lines instead of failing to load', async () => {
     const dir = await tempDir();
     const valid = JSON.stringify({ op: 'set', message: msg(CHAT, 'm1', 100) });

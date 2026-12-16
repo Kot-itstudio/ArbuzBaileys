@@ -36,6 +36,9 @@ const DEFAULT_COMPACT_AFTER = 2000;
 function encodeOperation(operation: FileOperation): string {
   return JSON.stringify(operation, (_key, value: unknown) => {
     if (!value || typeof value !== 'object') return value;
+    if (value instanceof Uint8Array) {
+      return { $bytes: Buffer.from(value).toString('base64') };
+    }
     const candidate = value as {
       type?: unknown;
       data?: unknown;
