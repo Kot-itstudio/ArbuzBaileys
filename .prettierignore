@@ -1,0 +1,15 @@
+# dist/
+# coverage/
+# .vitest/
+# node_modules/
+# package-lock.json
+# WAProto/
+# src/Defaults/
+# src/Signal/
+# src/Socket/
+# src/Types/
+# src/Utils/
+# src/WABinary/
+# src/WAM/
+# src/WAUSync/
+# src/baileys.ts
