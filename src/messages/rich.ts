@@ -183,24 +183,32 @@ export function buildRichMenu(options: RichMenuOptions = {}): proto.IMessage {
 
   const { footer } = options;
   if (footer) {
-    const primitives: object[] = [
-      {
-        cta_text: footer.text || 'Tg',
+    const primitives: object[] = [];
+    if (footer.url) {
+      primitives.push({
+        cta_text: footer.text || 'Open',
         cta_type: 'OPEN_URL',
-        cta_url: footer.url || 't.me/thesatanicmirror',
+        cta_url: footer.url,
         __typename: 'GenAIFooterActionPrimitive',
-      },
-    ];
+      });
+    } else if (footer.text) {
+      primitives.push({
+        __typename: 'FOATextPrimitive',
+        text: footer.text,
+      });
+    }
     if (footer.image?.url) {
       primitives.push(markdownImage(footer.image, 24, -5));
     }
 
-    sections.push({
-      view_model: {
-        primitives,
-        __typename: 'GenAIActionRowLayoutViewModel',
-      },
-    });
+    if (primitives.length > 0) {
+      sections.push({
+        view_model: {
+          primitives,
+          __typename: 'GenAIActionRowLayoutViewModel',
+        },
+      });
+    }
   }
 
   return {

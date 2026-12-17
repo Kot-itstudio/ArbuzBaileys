@@ -1,15 +1,23 @@
-import { jidNormalizedUser } from '../baileys.js';
-import type { AnyMessageContent, proto, WAUrlInfo, WAMessage } from '../baileys.js';
+import { jidNormalizedUser, proto } from '../baileys.js';
+import type {
+  AnyMessageContent,
+  WAMessage,
+  WAMessageKey,
+  WAUrlInfo,
+} from '../baileys.js';
 
-export interface TextOptions {
+export interface QuotedContextOptions {
   mentions?: string[];
   quoted?: WAMessage;
   userJid?: string;
   chatJid?: string;
+  contextInfo?: proto.IContextInfo;
 }
 
-export function buildText(text: string, opts: TextOptions = {}): AnyMessageContent {
-  const contextInfo: proto.IContextInfo = {};
+export type TextOptions = QuotedContextOptions;
+
+export function buildContextInfo(opts: QuotedContextOptions = {}): proto.IContextInfo | undefined {
+  const contextInfo: proto.IContextInfo = { ...(opts.contextInfo ?? {}) };
   if (opts.mentions && opts.mentions.length > 0) {
     contextInfo.mentionedJid = opts.mentions;
   }
@@ -29,11 +37,17 @@ export function buildText(text: string, opts: TextOptions = {}): AnyMessageConte
       contextInfo.remoteJid = quotedChat;
     }
   }
-  const hasContext =
+  const hasAny =
     contextInfo.mentionedJid !== undefined ||
     contextInfo.stanzaId !== undefined ||
-    contextInfo.quotedMessage !== undefined;
-  return hasContext ? { text, contextInfo } : { text };
+    contextInfo.quotedMessage !== undefined ||
+    Object.keys(opts.contextInfo ?? {}).length > 0;
+  return hasAny ? contextInfo : undefined;
+}
+
+export function buildText(text: string, opts: TextOptions = {}): AnyMessageContent {
+  const contextInfo = buildContextInfo(opts);
+  return contextInfo ? { text, contextInfo } : { text };
 }
 
 export function buildReply(
@@ -52,7 +66,7 @@ export function buildMentions(
   return buildText(text, { ...opts, mentions: jids });
 }
 
-export interface LinkPreviewOptions {
+export interface LinkPreviewOptions extends QuotedContextOptions {
   thumbnailBase64?: string;
 }
 
@@ -72,5 +86,36 @@ export function buildLinkPreview(
   if (opts.thumbnailBase64) {
     linkPreview.jpegThumbnail = Buffer.from(opts.thumbnailBase64, 'base64');
   }
-  return { text, linkPreview };
+  const contextInfo = buildContextInfo(opts);
+  return contextInfo ? { text, linkPreview, contextInfo } : { text, linkPreview };
+}
+
+export function buildEdit(key: WAMessageKey, text: string): AnyMessageContent {
+  return { text, edit: key };
+}
+
+export function buildDelete(key: WAMessageKey): AnyMessageContent {
+  return { delete: key };
+}
+
+export function buildPin(
+  key: WAMessageKey,
+  timeSeconds: 86400 | 604800 | 2592000 = 86400,
+): AnyMessageContent {
+  return {
+    pin: key,
+    type: proto.PinInChat.Type.PIN_FOR_ALL,
+    time: timeSeconds,
+  };
+}
+
+export function buildUnpin(key: WAMessageKey): AnyMessageContent {
+  return {
+    pin: key,
+    type: proto.PinInChat.Type.UNPIN_FOR_ALL,
+  };
+}
+
+export function buildForward(message: WAMessage, force = false): AnyMessageContent {
+  return { forward: message, force };
 }

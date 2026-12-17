@@ -1,13 +1,14 @@
 {
   "name": "arbuz-baileys",
-  "version": "0.1.0",
-  "description": "Independent Baileys fork (v7.0.0-rc14) with a typed client, message builders, stores, incoming media, calls and experimental group calls.",
+  "version": "0.2.0",
+  "description": "Independent Baileys fork (v7.2.3) with a resilient client, SQLite stores, built-in Sticker Studio, Bot Router/FSM, Group/Channel/Business managers, and baileys-voip integration.",
   "keywords": [
     "whatsapp",
     "baileys",
     "baileys-fork",
     "whatsapp-web",
     "whatsapp-bot",
+    "sticker-maker",
     "voip",
     "group-calls",
     "typescript"
@@ -22,19 +23,47 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./stickers": {
+      "types": "./dist/stickers/index.d.ts",
+      "import": "./dist/stickers/index.js"
+    },
+    "./bot": {
+      "types": "./dist/bot/index.d.ts",
+      "import": "./dist/bot/index.js"
+    },
+    "./stores": {
+      "types": "./dist/store/index.d.ts",
+      "import": "./dist/store/index.js"
+    },
+    "./messages": {
+      "types": "./dist/messages/index.d.ts",
+      "import": "./dist/messages/index.js"
+    },
+    "./groups": {
+      "types": "./dist/groups/index.d.ts",
+      "import": "./dist/groups/index.js"
+    },
+    "./channels": {
+      "types": "./dist/channels/index.d.ts",
+      "import": "./dist/channels/index.js"
+    },
+    "./business": {
+      "types": "./dist/business/index.d.ts",
+      "import": "./dist/business/index.js"
+    },
+    "./calls": {
+      "types": "./dist/calls/index.d.ts",
+      "import": "./dist/calls/index.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [
     "dist",
-    "WAProto",
     "LICENSE",
     "LICENSE-BAILEYS",
     "NOTICE",
     "CHANGELOG.md",
     "README.md"
-  ],
-  "workspaces": [
-    "packages/*"
   ],
   "publishConfig": {
     "access": "public"
@@ -52,6 +81,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
+    "build:docs": "typedoc",
     "prepack": "npm run build",
     "prepublishOnly": "npm run typecheck && npm run lint && npm test",
     "check": "npm run typecheck && npm run lint && npm test && npm run build",
@@ -60,36 +90,51 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "patch": "patch-package",
+    "doctor": "tsx scripts/doctor.ts",
     "smoke": "tsx scripts/live-smoke.ts",
     "group": "tsx scripts/live-group-commands.ts",
-    "precall": "npm run patch && npm run build",
     "call": "tsx scripts/live-call.ts",
-    "pregroupcall": "npm run patch && npm run build",
     "groupcall": "tsx scripts/live-group-call.ts",
-    "example": "tsx"
+    "example": "tsx",
+    "bot:command": "tsx examples/bots/01-command-bot/index.ts",
+    "bot:menu": "tsx examples/bots/02-interactive-menu-bot/index.ts",
+    "bot:group": "tsx examples/bots/03-group-moderator-bot/index.ts",
+    "bot:sticker": "tsx examples/bots/04-media-sticker-bot/index.ts",
+    "bot:sqlite": "tsx examples/bots/05-sqlite-persistent-bot/index.ts",
+    "bot:channel": "tsx examples/bots/06-channel-business-bot/index.ts",
+    "bot:voip": "tsx examples/bots/07-voip-responder-bot/index.ts"
   },
   "dependencies": {
     "@cacheable/node-cache": "^1.4.0",
     "@hapi/boom": "^9.1.3",
     "async-mutex": "^0.5.0",
-    "libsignal": "^6.0.0",
+    "baileys-core": "^0.6.1",
+    "libsignal": "^7.0.1",
+    "long": "^5.2.3",
     "lru-cache": "^11.1.0",
     "music-metadata": "^11.12.3",
     "p-queue": "^9.0.0",
     "pino": "^9.6",
-    "protobufjs": "^7.5.6",
-    "whatsapp-rust-bridge": "0.5.4",
-    "ws": "^8.13.0"
+    "protococktail": "^3.1058448691.0",
+    "ws": "^8.21.0"
   },
   "peerDependencies": {
-    "audio-decode": "^2.1.3",
+    "audio-decode": "^2.1.3 || ^3.0.0 || ^4.0.0",
+    "baileys-voip": "^0.1.2",
+    "better-sqlite3": "^11.0.0 || ^12.11.1",
     "jimp": "^1.6.1",
-    "link-preview-js": "^3.0.0",
+    "link-preview-js": "^3.0.0 || ^4.0.4",
+    "node-datachannel": ">=0.33.6",
     "sharp": "*"
   },
   "peerDependenciesMeta": {
     "audio-decode": {
+      "optional": true
+    },
+    "baileys-voip": {
+      "optional": true
+    },
+    "better-sqlite3": {
       "optional": true
     },
     "jimp": {
@@ -98,31 +143,34 @@
     "link-preview-js": {
       "optional": true
     },
+    "node-datachannel": {
+      "optional": true
+    },
     "sharp": {
       "optional": true
     }
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@paiavaliable/baileys-caller": "1.0.0",
+    "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^24.19.2",
     "@types/ws": "^8.18.1",
     "@vitest/coverage-v8": "5.1.1",
+    "baileys-voip": "^0.1.2",
+    "better-sqlite3": "^12.11.1",
     "eslint": "^10.15.0",
     "eslint-config-prettier": "^10.1.8",
     "globals": "^17.14.0",
-    "link-preview-js": "^3.0.0",
-    "patch-package": "^8.0.1",
+    "link-preview-js": "^4.0.4",
     "prettier": "^3.10.1",
     "qrcode-terminal": "^0.12.0",
+    "sharp": "^0.35.6",
     "tsx": "^4.23.15",
+    "typedoc": "^0.28.20",
+    "typedoc-plugin-markdown": "^4.14.1",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.73.0",
     "vite": "^8.3.8",
     "vitest": "5.1.1"
-  },
-  "allowScripts": {
-    "esbuild@0.28.2": true,
-    "protobufjs@7.6.6": true
   }
 }

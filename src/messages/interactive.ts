@@ -1,5 +1,6 @@
-import { proto } from '../baileys.js';
-import type { AnyMessageContent, WASocket } from '../baileys.js';
+import { getInteractiveResponse, proto } from '../baileys.js';
+import type { AnyMessageContent, InteractiveResponse, WASocket } from '../baileys.js';
+import type { ArbClient } from '../client/create-client.js';
 
 export interface InteractiveButton {
   id: string;
@@ -47,7 +48,24 @@ export interface CarouselListButton {
   sections: SelectListSection[];
 }
 
-export type CarouselButton = CarouselQuickReplyButton | CarouselCtaButton | CarouselListButton;
+export interface CarouselCopyButton {
+  type: 'cta_copy';
+  displayText: string;
+  copyCode: string;
+}
+
+export interface CarouselCallButton {
+  type: 'cta_call';
+  displayText: string;
+  phoneNumber: string;
+}
+
+export type CarouselButton =
+  | CarouselQuickReplyButton
+  | CarouselCtaButton
+  | CarouselListButton
+  | CarouselCopyButton
+  | CarouselCallButton;
 
 export interface CarouselCard {
   text: string;
@@ -72,7 +90,10 @@ function nativeFlow(
 ): proto.IMessage {
   return {
     interactiveMessage: {
-      nativeFlowMessage: proto.Message.InteractiveMessage.NativeFlowMessage.fromObject({ buttons }),
+      nativeFlowMessage: proto.Message.InteractiveMessage.NativeFlowMessage.fromObject({
+        buttons,
+        messageVersion: 1,
+      }),
     },
   };
 }
@@ -86,11 +107,13 @@ function withBodyFooter(
   const interactive = base.interactiveMessage;
   if (!interactive) return base;
   interactive.body = proto.Message.InteractiveMessage.Body.fromObject({ text: body });
-  interactive.header = proto.Message.InteractiveMessage.Header.fromObject({
-    title: headerTitle,
-    subtitle: undefined,
-    hasMediaAttachment: false,
-  });
+  if (headerTitle !== undefined) {
+    interactive.header = proto.Message.InteractiveMessage.Header.fromObject({
+      title: headerTitle,
+      subtitle: undefined,
+      hasMediaAttachment: false,
+    });
+  }
   if (footer)
     interactive.footer = proto.Message.InteractiveMessage.Footer.fromObject({ text: footer });
   interactive.contextInfo = {};
@@ -117,6 +140,24 @@ function toNativeFlowButton(
     return {
       name: 'cta_url',
       buttonParamsJson: JSON.stringify({ display_text: button.displayText, url: button.url }),
+    };
+  }
+  if (button.type === 'cta_copy') {
+    return {
+      name: 'cta_copy',
+      buttonParamsJson: JSON.stringify({
+        display_text: button.displayText,
+        copy_code: button.copyCode,
+      }),
+    };
+  }
+  if (button.type === 'cta_call') {
+    return {
+      name: 'cta_call',
+      buttonParamsJson: JSON.stringify({
+        display_text: button.displayText,
+        phone_number: button.phoneNumber,
+      }),
     };
   }
   if (button.type === 'single_select') {
@@ -172,6 +213,59 @@ export function buildCtaUrl(
   return {
     content: withBodyFooter(nativeFlow(flowButtons), text, footer),
     fallback: { text: `${text}\n${displayText}: ${url}` },
+  };
+}
+
+export function buildCopyCode(
+  text: string,
+  copyCode: string,
+  displayText = 'Copy code',
+  footer?: string,
+): InteractiveBuildResult {
+  const flowButtons = [
+    {
+      name: 'cta_copy',
+      buttonParamsJson: JSON.stringify({ display_text: displayText, copy_code: copyCode }),
+    },
+  ];
+  return {
+    content: withBodyFooter(nativeFlow(flowButtons), text, footer),
+    fallback: { text: `${text}\n${displayText}: ${copyCode}` },
+  };
+}
+
+export function buildCallButton(
+  text: string,
+  phoneNumber: string,
+  displayText = 'Call',
+  footer?: string,
+): InteractiveBuildResult {
+  const flowButtons = [
+    {
+      name: 'cta_call',
+      buttonParamsJson: JSON.stringify({ display_text: displayText, phone_number: phoneNumber }),
+    },
+  ];
+  return {
+    content: withBodyFooter(nativeFlow(flowButtons), text, footer),
+    fallback: { text: `${text}\n${displayText}: ${phoneNumber}` },
+  };
+}
+
+export function buildLocationRequest(
+  text: string,
+  displayText = 'Share location',
+  footer?: string,
+): InteractiveBuildResult {
+  const flowButtons = [
+    {
+      name: 'send_location',
+      buttonParamsJson: JSON.stringify({ display_text: displayText }),
+    },
+  ];
+  return {
+    content: withBodyFooter(nativeFlow(flowButtons), text, footer),
+    fallback: { text: `${text}\n[${displayText}]` },
   };
 }
 
@@ -238,6 +332,24 @@ export function buildListMenu(
   };
 }
 
+export function buildButtons(
+  body: string,
+  buttons: InteractiveButton[],
+  opts: { title?: string; footer?: string } = {},
+): AnyMessageContent {
+  if (buttons.length === 0 || buttons.length > MAX_QUICK_REPLIES) {
+    throw new Error(`reply buttons require 1..${MAX_QUICK_REPLIES} buttons`);
+  }
+  return {
+    replyButtons: {
+      header: opts.title ? { title: opts.title } : undefined,
+      body,
+      footer: opts.footer,
+      buttons,
+    },
+  };
+}
+
 export function buildCarousel(
   cards: CarouselCard[],
   text?: string,
@@ -272,7 +384,11 @@ export function buildCarousel(
       header,
       body: { text: card.text },
       footer: card.footer ? { text: card.footer } : undefined,
-      nativeFlowMessage: { buttons: buttons.map(toNativeFlowButton), messageParamsJson: '' },
+      nativeFlowMessage: {
+        buttons: buttons.map(toNativeFlowButton),
+        messageParamsJson: '',
+        messageVersion: 1,
+      },
     });
   });
   const carouselMessage: proto.Message.InteractiveMessage.ICarouselMessage = {
@@ -301,6 +417,25 @@ export function wrapInViewOnce(message: proto.IMessage): proto.IMessage {
   return { viewOnceMessage: { message } };
 }
 
+export async function sendInteractiveWithFallback(
+  client: Pick<ArbClient, 'send' | 'sendInteractive'>,
+  jid: string,
+  built: InteractiveBuildResult,
+  options: { useFallback?: boolean } = {},
+) {
+  if (options.useFallback) {
+    return client.send(jid, built.fallback);
+  }
+  return client.sendInteractive(jid, built.content);
+}
+
+/**
+ * @deprecated WhatsApp does not expose a per-chat interactive capability flag over Web;
+ * send interactive payloads on Android or use `sendInteractiveWithFallback(..., { useFallback: true })`.
+ */
 export async function supportsInteractive(_socket: WASocket): Promise<boolean> {
   return false;
 }
+
+export { getInteractiveResponse };
+export type { InteractiveResponse };

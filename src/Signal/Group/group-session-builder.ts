@@ -1,3 +1,4 @@
+import './legacy-crypto.js'
 import * as keyhelper from './keyhelper.js'
 import { SenderKeyDistributionMessage } from './sender-key-distribution-message.js'
 import { SenderKeyName } from './sender-key-name.js'

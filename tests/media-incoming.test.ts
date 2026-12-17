@@ -8,8 +8,13 @@ vi.mock('../src/baileys.js', () => ({
   downloadMediaMessage: h.download,
 }));
 
-const { downloadIncomingMedia, getIncomingMediaInfo, getMessageContent, getMessageText } =
-  await import('../src/messages/incoming.js');
+const {
+  downloadIncomingMedia,
+  getIncomingMediaInfo,
+  getMessageContent,
+  getMessageText,
+  getPollCreationInfo,
+} = await import('../src/messages/incoming.js');
 
 function message(content: Record<string, unknown>, wrapper?: string): WAMessage {
   const body = wrapper ? { [wrapper]: { message: content } } : content;
@@ -42,6 +47,23 @@ describe('getIncomingMediaInfo', () => {
       caption: 'clip',
       seconds: 5,
       isGif: true,
+      isPtv: false,
+    });
+
+    expect(
+      getIncomingMediaInfo(
+        message({
+          ptvMessage: { mimetype: 'video/mp4', seconds: 12 },
+        }),
+      ),
+    ).toEqual({
+      kind: 'video',
+      viewOnce: false,
+      mimetype: 'video/mp4',
+      caption: undefined,
+      seconds: 12,
+      isGif: false,
+      isPtv: true,
     });
 
     expect(
@@ -110,6 +132,22 @@ describe('getMessageText', () => {
       'ephemeral',
     );
     expect(getMessageText(message({ conversation: 'edited' }, 'editedMessage'))).toBe('edited');
+    expect(
+      getMessageText(
+        message({ protocolMessage: { editedMessage: { conversation: 'patched' } } }),
+      ),
+    ).toBe('patched');
+    expect(
+      getPollCreationInfo(
+        message({
+          pollCreationMessageV3: {
+            name: 'Lunch?',
+            selectableOptionsCount: 1,
+            options: [{ optionName: 'Pizza' }, { optionName: 'Sushi' }],
+          },
+        }),
+      ),
+    ).toEqual({ name: 'Lunch?', options: ['Pizza', 'Sushi'], selectableCount: 1 });
     expect(getMessageText({ key: { id: 'm1' } } as WAMessage)).toBeUndefined();
     expect(getMessageText(message({ conversation: undefined }))).toBeUndefined();
   });

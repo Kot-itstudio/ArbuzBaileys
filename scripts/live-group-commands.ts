@@ -35,7 +35,7 @@ const qrcodeTerminal = require('qrcode-terminal') as {
 };
 
 const IMAGE_URL = 'https://placehold.co/600x400.png';
-const WA_LINK = 'https://wa.me/79527743088';
+const WA_LINK = process.env.WA_DEMO_LINK ?? 'https://example.com';
 
 const STORE_DIR = process.env.WA_STORE_DIR ?? './data/messages';
 

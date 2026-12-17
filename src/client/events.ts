@@ -35,4 +35,10 @@ export const FORWARDED_EVENTS = [
   'message-capping.update',
   'chats.lock',
   'settings.update',
+  'agent.update',
+  'chat-assignment.update',
 ] as const satisfies readonly (keyof BaileysEventMap)[];
+
+type UnforwardedEvents = Exclude<keyof BaileysEventMap, (typeof FORWARDED_EVENTS)[number]>;
+const allEventsForwarded: [UnforwardedEvents] extends [never] ? true : UnforwardedEvents = true;
+void allEventsForwarded;
