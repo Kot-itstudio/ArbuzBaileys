@@ -1,23 +1,25 @@
-# Production & Security Checklist
+# Чек-лист продакшена и безопасности
 
-Running WhatsApp automation reliably in production requires protecting session keys, avoiding burst bans, and handling restarts cleanly.
+Для надёжной работы автоматизации WhatsApp в продакшене необходимо защищать ключи сессий, избегать банов за всплески активности и корректно обрабатывать перезапуски.
 
-## 1. Session & Storage Hygiene
+## 1. Гигиена сессий и хранилища
 
-- **Use `sqlitePath` (`useSqliteAuthState`) instead of `authDir`**: SQLite runs in WAL mode with `BEGIN IMMEDIATE` transactions, preventing torn JSON writes and `SQLITE_BUSY` races under concurrent Signal updates.
-- **One active process per session**: running two instances against the same credentials causes `connectionReplaced` (`440`) or `badSession` (`500`).
-- **Back up your SQLite database**: schedule periodic `.backup` copies while preserving WAL integrity.
-- **Keep `resetOnLoggedOut: false`** in production so a revoked device (`401`) alerts your monitoring instead of silently deleting keys.
+- **Используйте `sqlitePath` (`useSqliteAuthState`) вместо `authDir`**: SQLite работает в режиме WAL с транзакциями `BEGIN IMMEDIATE`, что предотвращает повреждённые записи JSON и гонки `SQLITE_BUSY` при параллельных обновлениях Signal.
+- **Один активный процесс на сессию**: запуск двух экземпляров с одними и теми же учётными данными приводит к `connectionReplaced` (`440`) или `badSession` (`500`).
+- **Делайте резервные копии базы SQLite**: планируйте периодические копии через `.backup`, сохраняя целостность WAL.
+- **Оставляйте `resetOnLoggedOut: false`** в продакшене, чтобы отозванное устройство (`401`) поднимало тревогу в мониторинге, а не молча удаляло ключи.
 
-## 2. Anti-Ban Pacing & History Sync
+## 2. Темп против банов и синхронизация истории
 
-- Keep `sendQueue` enabled (`scope: 'per-chat'`, `minGapMs >= 800`, `perMinute <= 30`) when running automated responders.
-- Avoid unsolicited mass broadcasts to cold phone numbers; use `client.broadcast()` only for opted-in recipients.
-- Do **not** disable all history sync in `shouldSyncHistoryMessage`: WhatsApp delivers initial LID mappings via `INITIAL_BOOTSTRAP` / `NON_BLOCKING_DATA`. Set `syncFullHistory: false` instead to skip heavy older history while retaining LID mappings.
+- Оставляйте включённым `sendQueue` (`scope: 'per-chat'`, `minGapMs >= 800`, `perMinute <= 30`) при работе автоответчиков.
+- Избегайте нежелательных массовых рассылок на «холодные» номера; используйте `client.broadcast()` только для получателей, давших согласие.
+- **Не** отключайте полностью синхронизацию истории в `shouldSyncHistoryMessage`: WhatsApp передаёт начальные сопоставления LID через `INITIAL_BOOTSTRAP` / `NON_BLOCKING_DATA`. Вместо этого установите `syncFullHistory: false`, чтобы пропустить тяжёлую старую историю, но сохранить сопоставления LID.
+- Включите `antiBan: { typingSimulation: true }`: клиент показывает «печатает…» перед текстом и выдерживает паузу, зависящую от длины сообщения, а также ставит `markOnlineOnConnect: false`, `emitOwnEvents: false` и игнорирует статусы через `shouldIgnoreJid: (jid) => jid === 'status@broadcast'`.
+- Ни одна настройка не исключает бан полностью: соблюдайте правила WhatsApp и не отправляйте нежелательные сообщения.
 
-## 3. Proxies (`agent` & `fetchAgent`)
+## 3. Прокси (`agent` и `fetchAgent`)
 
-Route WebSocket traffic and media uploads/downloads through a proxy via `socketConfig`:
+Направляйте WebSocket-трафик и загрузку/скачивание медиа через прокси с помощью `socketConfig`:
 
 ```ts
 import { HttpsProxyAgent } from 'https-proxy-agent';
@@ -34,13 +36,13 @@ const client = await createClient({
 });
 ```
 
-## 4. Secret Redaction in Logs
+## 4. Сокрытие секретов в логах
 
-Always pass `createLogger()` to `socketConfig.logger`. It automatically redacts `creds`, `keys`, `noiseKey`, `pairingEphemeralKeyPair`, `signedIdentityKey`, `signedPreKey`, `advSecretKey`, `routingInfo`, and `backupToken`.
+Всегда передавайте `createLogger()` в `socketConfig.logger`. Он автоматически скрывает `creds`, `keys`, `noiseKey`, `pairingEphemeralKeyPair`, `signedIdentityKey`, `signedPreKey`, `advSecretKey`, `routingInfo` и `backupToken`.
 
-## 5. Graceful Shutdown (Docker / PM2 / systemd)
+## 5. Корректное завершение (Docker / PM2 / systemd)
 
-Trap `SIGINT` and `SIGTERM`, stop your bot router, flush/close stores, and call `client.close()` before `process.exit(0)`:
+Перехватывайте `SIGINT` и `SIGTERM`, останавливайте роутер бота, сбрасывайте/закрывайте хранилища и вызывайте `client.close()` перед `process.exit(0)`:
 
 ```ts
 process.on('SIGTERM', () => {

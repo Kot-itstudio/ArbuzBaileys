@@ -1,10 +1,10 @@
-# Messaging & Builders
+# Сообщения и билдеры
 
-All builders in `src/messages/` return `AnyMessageContent` (except interactive/rich builders which return `InteractiveBuildResult` or `proto.IMessage`) and can be passed directly to `client.send(jid, content)`.
+Все билдеры в `src/messages/` возвращают `AnyMessageContent` (кроме интерактивных/расширенных билдеров, которые возвращают `InteractiveBuildResult` или `proto.IMessage`) и могут передаваться напрямую в `client.send(jid, content)`.
 
-You can also mix raw Baileys payloads with ArbuzBaileys builders freely.
+Вы также можете свободно смешивать сырые полезные нагрузки Baileys с билдерами ArbuzBaileys.
 
-## Text, Replies, Mentions & Link Previews
+## Текст, ответы, упоминания и превью ссылок
 
 ```ts
 import {
@@ -42,7 +42,7 @@ await client.send(
 );
 ```
 
-## Editing, Deleting, Pinning & Forwarding
+## Редактирование, удаление, закрепление и пересылка
 
 ```ts
 import {
@@ -72,7 +72,7 @@ if (msg) {
 }
 ```
 
-## Reactions, Polls & Vote Aggregation
+## Реакции, опросы и подсчёт голосов
 
 ```ts
 import { buildReaction, buildPoll, getPollVotes } from 'arbuz-baileys';
@@ -88,7 +88,7 @@ const tally = getPollVotes(pollMessage, client.socket.user?.id);
 // [{ name: 'Pizza', voters: [...] }, ...]
 ```
 
-## Disappearing Messages & Limit Sharing
+## Исчезающие сообщения и ограничение общего доступа
 
 ```ts
 import { EPHEMERAL, buildDisappearingInChat, buildLimitSharing } from 'arbuz-baileys';
@@ -100,7 +100,7 @@ await client.send(jid, buildDisappearingInChat(EPHEMERAL.DAYS_7));
 await client.send(jid, buildLimitSharing(true));
 ```
 
-## Locations, Contacts (vCard) & Calendar Events
+## Геолокация, контакты (vCard) и события календаря
 
 ```ts
 import { buildLocation, buildContact, buildContacts, buildEvent } from 'arbuz-baileys';

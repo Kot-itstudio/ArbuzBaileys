@@ -1,8 +1,8 @@
-# Building Bots with `arbuz-baileys/bot`
+# Создание ботов с помощью `arbuz-baileys/bot`
 
-`createBot()` provides a lightweight, type-safe command router, middleware chain, permission guards, message deduplication, and FSM session storage without locking you out of `client` or `client.socket`.
+`createBot()` предоставляет лёгкий типобезопасный маршрутизатор команд, цепочку middleware, проверки прав, дедупликацию сообщений и хранилище FSM-сессий, не лишая вас доступа к `client` и `client.socket`.
 
-## Router Setup
+## Настройка маршрутизатора
 
 ```ts
 import { createClient } from 'arbuz-baileys';
@@ -33,7 +33,7 @@ const bot = createBot<MySession>(client, {
 });
 ```
 
-## Middleware & Error Handling
+## Middleware и обработка ошибок
 
 ```ts
 bot.use(async (ctx, next) => {
@@ -50,17 +50,17 @@ bot.catch((error, ctx) => {
 });
 ```
 
-## Routing Primitives
+## Примитивы маршрутизации
 
-- **`bot.command(names, [meta], ...guards, handler)`**: matches `/ping` or `!ping`, populates `ctx.command`, `ctx.args`, `ctx.rawArgs`. Optional `meta` (`{ description, usage, category, hidden }`) feeds `bot.commands()` and `bot.formatHelp()`.
-- **`createRouter()` + `bot.useRouter(router)`**: split large bots into modular feature routers with scoped middleware.
-- **`bot.hears(pattern, ...guards, handler)`**: matches exact strings or `RegExp` against `ctx.text`.
-- **`bot.action(idOrPattern, ...guards, handler)`**: matches interactive button/list/native-flow clicks via `ctx.interactive?.id`.
-- **`bot.onMedia(kind | 'any', ...guards, handler)`**: matches incoming `image`, `video`, `audio`, `document`, `sticker`, or `'any'`.
-- **`bot.onReaction(handler)` / `bot.onGroupParticipants(handler)` / `bot.onCall(handler)` / `bot.onPollUpdate(handler)`**: event hooks automatically cleaned up on `bot.stop()`.
-- **`bot.onMessage(handler)`**: catch-all route when no previous route matched.
+- **`bot.command(names, [meta], ...guards, handler)`**: сопоставляет `/ping` или `!ping`, заполняет `ctx.command`, `ctx.args`, `ctx.rawArgs`. Необязательный `meta` (`{ description, usage, category, hidden }`) используется в `bot.commands()` и `bot.formatHelp()`.
+- **`createRouter()` + `bot.useRouter(router)`**: позволяет разделить крупных ботов на модульные роутеры возможностей с собственной областью действия middleware.
+- **`bot.hears(pattern, ...guards, handler)`**: сопоставляет точные строки или `RegExp` с `ctx.text`.
+- **`bot.action(idOrPattern, ...guards, handler)`**: сопоставляет нажатия интерактивных кнопок/списков/native-flow через `ctx.interactive?.id`.
+- **`bot.onMedia(kind | 'any', ...guards, handler)`**: сопоставляет входящие `image`, `video`, `audio`, `document`, `sticker` или `'any'`.
+- **`bot.onReaction(handler)` / `bot.onGroupParticipants(handler)` / `bot.onCall(handler)` / `bot.onPollUpdate(handler)`**: хуки событий, автоматически очищаемые при `bot.stop()`.
+- **`bot.onMessage(handler)`**: маршрут по умолчанию, если ни один из предыдущих маршрутов не сработал.
 
-## Guards
+## Проверки (guards)
 
 ```ts
 bot.command('ban', onlyGroup(), onlyAdmin(groups), async (ctx) => {
@@ -82,9 +82,9 @@ bot.command('chat', rateLimit({ max: 5, windowMs: 10_000, scope: 'sender' }), as
 });
 ```
 
-## Inline Conversations (`ctx.ask`, `ctx.askText`, `ctx.askChoice`) & Sessions
+## Встроенные диалоги (`ctx.ask`, `ctx.askText`, `ctx.askChoice`) и сессии
 
-In group chats, `ctx.ask()` automatically filters replies to the invoking `ctx.sender` (pass `{ anySender: true }` to accept any participant):
+В групповых чатах `ctx.ask()` автоматически фильтрует ответы так, чтобы они приходили от вызвавшего `ctx.sender` (передайте `{ anySender: true }`, чтобы принимать ответы любого участника):
 
 ```ts
 bot.command('register', async (ctx) => {
@@ -100,6 +100,6 @@ bot.command('register', async (ctx) => {
 });
 ```
 
-Helper shortcuts on every `ctx`: `ctx.quoted`, `ctx.targetMessage`, `ctx.downloadMedia()`, `ctx.resolvePhone()`, `ctx.edit()`, and `ctx.unsend()`.
+Вспомогательные сокращения, доступные в каждом `ctx`: `ctx.quoted`, `ctx.targetMessage`, `ctx.downloadMedia()`, `ctx.resolvePhone()`, `ctx.edit()` и `ctx.unsend()`.
 
-For full multi-bot implementations, inspect [`examples/bots/`](../examples/bots/README.md).
+Полные реализации с несколькими ботами смотрите в [`examples/bots/`](../examples/bots/README.md).

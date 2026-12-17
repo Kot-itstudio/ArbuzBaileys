@@ -1,8 +1,8 @@
-# WhatsApp Business Features
+# Функции WhatsApp Business
 
-`arbuz-baileys/business` exposes a typed `createBusinessManager(client)` facade over business profiles, product catalogs, labels, quick replies, and **WhatsApp Business Agent Chat Assignments** (added in Baileys `v7.2.2`).
+`arbuz-baileys/business` предоставляет типизированную фасадную обёртку `createBusinessManager(client)` для бизнес-профилей, каталогов товаров, меток, быстрых ответов и **назначения чатов агентам WhatsApp Business** (добавлено в Baileys `v7.2.2`).
 
-## Business Agents & Chat Assignment (Baileys v7.2.2+)
+## Бизнес-агенты и назначение чатов (Baileys v7.2.2+)
 
 ```ts
 import { createBusinessManager } from 'arbuz-baileys/business';
@@ -23,7 +23,7 @@ const assignedId = await business.getAssignedAgent(customerJid);
 await business.unassignChat(customerJid);
 ```
 
-Subscribe to real-time assignment events directly on `client`:
+Подпишитесь на события назначения в реальном времени прямо на `client`:
 
 ```ts
 client.on('agent.update', (agent) => {
@@ -35,7 +35,7 @@ client.on('chat-assignment.update', ({ jid, agentId }) => {
 });
 ```
 
-## Catalog & Products
+## Каталог и товары
 
 ```ts
 const catalog = await business.getCatalog({ limit: 20 });
@@ -52,7 +52,7 @@ const created = await business.createProduct({
 await business.deleteProducts([created.id]);
 ```
 
-## Labels & Quick Replies
+## Метки и быстрые ответы
 
 ```ts
 await business.addChatLabel(customerJid, 'label-id');

@@ -1,10 +1,10 @@
-# Interactive & Rich UI
+# Интерактивные сообщения и расширенный UI
 
-WhatsApp interactive messages (`nativeFlowMessage`, `listMessage`, `carouselMessage`, `buttonsMessage`) require specific protobuf wrappers and binary `<biz>` stanza children; otherwise clients silently accept the message without rendering UI controls.
+Интерактивные сообщения WhatsApp (`nativeFlowMessage`, `listMessage`, `carouselMessage`, `buttonsMessage`) требуют определённых protobuf-обёрток и бинарных дочерних элементов stanza `<biz>`; в противном случае клиенты молча принимают сообщение, не отрисовывая элементы управления UI.
 
-## Interactive Builders & Fallback Pattern
+## Конструкторы интерактивных сообщений и шаблон с запасным вариантом
 
-Every interactive builder returns:
+Каждый конструктор интерактивных сообщений возвращает:
 
 ```ts
 interface InteractiveBuildResult {
@@ -13,7 +13,7 @@ interface InteractiveBuildResult {
 }
 ```
 
-Use `client.sendInteractive(jid, built.content)` or `sendInteractiveWithFallback(client, jid, built, { useFallback })`:
+Используйте `client.sendInteractive(jid, built.content)` или `sendInteractiveWithFallback(client, jid, built, { useFallback })`:
 
 ```ts
 import {
@@ -52,10 +52,10 @@ await client.sendInteractive(
 );
 ```
 
-## List Menus (`buildListMenu` vs `buildSingleSelect`)
+## Списки-меню (`buildListMenu` против `buildSingleSelect`)
 
-- **`buildListMenu(...)`**: modern `nativeFlow` `single_select` button (up to 10 rows total).
-- **`buildSingleSelect(...)`**: legacy `listMessage` (`SINGLE_SELECT`, sends hosted `<biz>` node).
+- **`buildListMenu(...)`**: современная кнопка `nativeFlow` `single_select` (до 10 строк всего).
+- **`buildSingleSelect(...)`**: устаревший `listMessage` (`SINGLE_SELECT`, отправляет hosted-узел `<biz>`).
 
 ```ts
 const menu = buildListMenu('Catalog', 'Select a category:', 'Open Menu', [
@@ -70,9 +70,9 @@ const menu = buildListMenu('Catalog', 'Select a category:', 'Open Menu', [
 await client.sendInteractive(jid, menu.content);
 ```
 
-## Carousels
+## Карусели
 
-Upload card media first with `prepareWAMessageMedia`, then pass the resulting `imageMessage` or `videoMessage` into `buildCarousel()` (up to 10 cards, up to 3 buttons per card):
+Сначала загрузите медиа карточки через `prepareWAMessageMedia`, затем передайте полученный `imageMessage` или `videoMessage` в `buildCarousel()` (до 10 карточек, до 3 кнопок на карточку):
 
 ```ts
 import { buildCarousel, prepareWAMessageMedia } from 'arbuz-baileys';
@@ -98,9 +98,9 @@ const carousel = buildCarousel(
 await client.sendInteractive(jid, carousel.content);
 ```
 
-## Parsing User Clicks (`getInteractiveResponse`)
+## Разбор нажатий пользователя (`getInteractiveResponse`)
 
-Users reply to interactive buttons, lists, templates, and carousels with different protobuf message types (`buttonsResponseMessage`, `listResponseMessage`, `templateButtonReplyMessage`, `interactiveResponseMessage`). `getInteractiveResponse()` normalizes all of them:
+Пользователи отвечают на интерактивные кнопки, списки, шаблоны и карусели разными типами protobuf-сообщений (`buttonsResponseMessage`, `listResponseMessage`, `templateButtonReplyMessage`, `interactiveResponseMessage`). `getInteractiveResponse()` нормализует их все:
 
 ```ts
 import { getInteractiveResponse } from 'arbuz-baileys';
@@ -116,21 +116,21 @@ client.on('messages.upsert', ({ messages, type }) => {
 });
 ```
 
-## Platform Compatibility Matrix
+## Матрица совместимости платформ
 
-| Feature | Android | iOS | Web |
+| Функция | Android | iOS | Web |
 | --- | --- | --- | --- |
-| `quick_reply` / `single_select` / `cta_*` | ✅ | ⚠️ inconsistent | ⚠️ inconsistent |
-| `buildButtons()` (`buttonsMessage`) | ✅ (fixed in `7.2.2`) | ⚠️ | ⚠️ |
+| `quick_reply` / `single_select` / `cta_*` | ✅ | ⚠️ нестабильно | ⚠️ нестабильно |
+| `buildButtons()` (`buttonsMessage`) | ✅ (исправлено в `7.2.2`) | ⚠️ | ⚠️ |
 | `carousel` | ✅ | ⚠️ | ⚠️ |
-| `buildRichMenu()` / `buildHtml()` | ✅ (experimental Meta AI UI) | — | — |
+| `buildRichMenu()` / `buildHtml()` | ✅ (экспериментальный UI Meta AI) | — | — |
 
 > [!TIP]
-> For cross-platform bots, pair `buildQuickReplies()` / `buildListMenu()` with plain-text numbered triggers (`1`, `2`, `3`) or use `built.fallback` when targeting Web/iOS-heavy audiences.
+> Для кроссплатформенных ботов сочетайте `buildQuickReplies()` / `buildListMenu()` с триггерами в виде обычного текста с номерами (`1`, `2`, `3`) или используйте `built.fallback`, если основная аудитория — Web/iOS.
 
-## Experimental Rich Menu & HTML
+## Экспериментальное расширенное меню и HTML
 
-`buildRichMenu()` and `buildHtml()` construct `botForwardedMessage` / `richResponseMessage` payloads rendered by WhatsApp's GenAI UI primitives on Android:
+`buildRichMenu()` и `buildHtml()` создают полезные нагрузки `botForwardedMessage` / `richResponseMessage`, отрисовываемые примитивами GenAI UI WhatsApp на Android:
 
 ```ts
 import { buildHtml, buildRichMenu } from 'arbuz-baileys';

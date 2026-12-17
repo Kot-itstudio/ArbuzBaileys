@@ -1,8 +1,8 @@
-# Media & Albums
+# Медиа и альбомы
 
-Media builders accept any `WAMediaUpload` (`Buffer`, `{ url: string | URL }`, or `{ stream: Readable }`) and support `quoted`, `mentions`, and `contextInfo` uniformly.
+Медиа-билдеры принимают любой `WAMediaUpload` (`Buffer`, `{ url: string | URL }` или `{ stream: Readable }`) и единообразно поддерживают `quoted`, `mentions` и `contextInfo`.
 
-## Images, Videos & PTV (Video Notes)
+## Изображения, видео и PTV (видеосообщения)
 
 ```ts
 import { buildImage, buildVideo } from 'arbuz-baileys';
@@ -30,7 +30,7 @@ await client.send(
 await client.send(jid, buildVideo({ url: './note.mp4' }, { ptv: true }));
 ```
 
-## Audio & Voice Notes (PTT)
+## Аудио и голосовые сообщения (PTT)
 
 ```ts
 import { buildAudio } from 'arbuz-baileys';
@@ -55,7 +55,7 @@ await client.send(
 );
 ```
 
-## Documents
+## Документы
 
 ```ts
 import { buildDocument } from 'arbuz-baileys';
@@ -71,9 +71,9 @@ await client.send(
 );
 ```
 
-## View-Once Wrapper
+## Обёртка для просмотра один раз
 
-Pass `viewOnce: true` directly to `buildImage`, `buildVideo`, or `buildAudio`, or wrap any media content with `buildViewOnce()`:
+Передайте `viewOnce: true` напрямую в `buildImage`, `buildVideo` или `buildAudio` либо оберните любое медиа-содержимое с помощью `buildViewOnce()`:
 
 ```ts
 import { buildImage, buildViewOnce } from 'arbuz-baileys';
@@ -81,9 +81,9 @@ import { buildImage, buildViewOnce } from 'arbuz-baileys';
 await client.send(jid, buildViewOnce(buildImage({ url: './secret.png' })));
 ```
 
-## Sending Media Albums
+## Отправка медиа-альбомов
 
-Baileys `v7.2.2+` includes fixes ensuring group albums render as grouped albums rather than separate messages. Send the album header first, then associate each child image/video with `buildAlbumImage` / `buildAlbumVideo`:
+В Baileys `v7.2.2+` включены исправления, гарантирующие, что групповые альбомы отображаются как сгруппированные альбомы, а не как отдельные сообщения. Сначала отправьте заголовок альбома, затем свяжите каждое дочернее изображение/видео с помощью `buildAlbumImage` / `buildAlbumVideo`:
 
 ```ts
 import { buildAlbum, buildAlbumImage, buildAlbumVideo } from 'arbuz-baileys';

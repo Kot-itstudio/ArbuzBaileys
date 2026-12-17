@@ -1,27 +1,27 @@
-# ArbuzBaileys Documentation
+# Документация ArbuzBaileys
 
-Welcome to the engineering documentation for `arbuz-baileys` (built on **Baileys v7.2.3**).
+Добро пожаловать в техническую документацию `arbuz-baileys` (построен на **Baileys v7.2.3**).
 
-## Guides
+## Руководства
 
-| Guide | Topics Covered |
+| Руководство | Рассматриваемые темы |
 | --- | --- |
-| [01-getting-started.md](01-getting-started.md) | Installation, optional peer dependencies, QR vs Pairing Code, Multi-file vs SQLite auth & migration |
-| [02-client-and-lifecycle.md](02-client-and-lifecycle.md) | `createClient()`, disconnect classification, backoff, `SendQueue`, `withTyping()`, `waitForMessage()`, `broadcast()` |
-| [03-messaging-and-builders.md](03-messaging-and-builders.md) | Text, replies, mentions, link previews, polls & vote aggregation, reactions, edit/delete/pin, locations, contacts, events |
-| [04-media-and-albums.md](04-media-and-albums.md) | Images, videos, PTV video notes, PTT voice notes, documents, albums, view-once |
-| [05-stickers-and-exif.md](05-stickers-and-exif.md) | Built-in Sticker Studio (`arbuz-baileys/stickers`), crop modes, pure-TS EXIF metadata, animated & sound stickers, `stealSticker()` |
-| [06-interactive-and-rich-ui.md](06-interactive-and-rich-ui.md) | Quick replies, lists, carousels, CTA copy/call/URL, `<biz>` nodes, fallback strategy, `getInteractiveResponse()`, Rich/HTML UI |
-| [07-incoming-and-jid-resolution.md](07-incoming-and-jid-resolution.md) | `messages.upsert`, `unwrapMessage()`, streaming media downloads, LID vs PN addressing & `resolveJid()` |
-| [08-groups-and-channels.md](08-groups-and-channels.md) | `GroupManager`, moderation, `mentionAll()`, group status & history, Channels / Newsletters |
-| [09-business-features.md](09-business-features.md) | Business profiles, catalogs, products, labels, agents & chat assignments (`agent.update`, `chat-assignment.update`) |
+| [01-getting-started.md](01-getting-started.md) | Установка, опциональные peer-зависимости, QR или код привязки (Pairing Code), авторизация Multi-file или SQLite и миграция |
+| [02-client-and-lifecycle.md](02-client-and-lifecycle.md) | `createClient()`, классификация отключений, backoff, `SendQueue`, `withTyping()`, `waitForMessage()`, `broadcast()` |
+| [03-messaging-and-builders.md](03-messaging-and-builders.md) | Текст, ответы, упоминания, превью ссылок, опросы и агрегация голосов, реакции, edit/delete/pin, геолокации, контакты, события |
+| [04-media-and-albums.md](04-media-and-albums.md) | Изображения, видео, видеозаметки PTV, голосовые заметки PTT, документы, альбомы, view-once |
+| [05-stickers-and-exif.md](05-stickers-and-exif.md) | Встроенная Sticker Studio (`arbuz-baileys/stickers`), режимы обрезки, метаданные EXIF на чистом TS, анимированные и звуковые стикеры, `stealSticker()` |
+| [06-interactive-and-rich-ui.md](06-interactive-and-rich-ui.md) | Быстрые ответы, списки, карусели, CTA copy/call/URL, узлы `<biz>`, стратегия fallback, `getInteractiveResponse()`, Rich/HTML UI |
+| [07-incoming-and-jid-resolution.md](07-incoming-and-jid-resolution.md) | `messages.upsert`, `unwrapMessage()`, потоковая загрузка медиа, адресация LID vs PN и `resolveJid()` |
+| [08-groups-and-channels.md](08-groups-and-channels.md) | `GroupManager`, модерация, `mentionAll()`, статус и история группы, каналы / Newsletters |
+| [09-business-features.md](09-business-features.md) | Бизнес-профили, каталоги, товары, метки, агенты и назначение чатов (`agent.update`, `chat-assignment.update`) |
 | [10-stores-and-persistence.md](10-stores-and-persistence.md) | `MessageStore`, JSONL `FileMessageStore`, `SqliteMessageStore`, `DirectoryStore`, `SqliteDirectoryStore` |
-| [11-building-bots.md](11-building-bots.md) | `createBot()` router, middleware pipeline, guards, cooldowns, FSM sessions, `ctx.ask()` |
-| [12-voip-and-calls.md](12-voip-and-calls.md) | Call auto-rejection, `baileys-voip` integration (`arbuz-baileys/calls`), 1:1 & group calls, call links |
-| [13-production-and-security.md](13-production-and-security.md) | Auth backups, proxies (`agent`/`fetchAgent`), log redaction, anti-ban pacing, Docker/PM2 shutdown |
-| [14-migration-from-baileys.md](14-migration-from-baileys.md) | Migrating from `@whiskeysockets/baileys` v6/v7 and `wa-sticker-formatter` |
-| [15-troubleshooting.md](15-troubleshooting.md) | Error codes (`401`, `403`, `405`, `411`, `428`, `500`, `515`), Noise failures, `Bad MAC`, `ffmpeg`/SQLite issues |
+| [11-building-bots.md](11-building-bots.md) | Роутер `createBot()`, конвейер middleware, гарды, cooldown-ы, FSM-сессии, `ctx.ask()` |
+| [12-voip-and-calls.md](12-voip-and-calls.md) | Автоотклонение звонков, интеграция `baileys-voip` (`arbuz-baileys/calls`), звонки 1:1 и групповые, ссылки на звонок |
+| [13-production-and-security.md](13-production-and-security.md) | Резервные копии авторизации, прокси (`agent`/`fetchAgent`), редактирование логов, антибан-паузы, остановка Docker/PM2 |
+| [14-migration-from-baileys.md](14-migration-from-baileys.md) | Миграция с `@whiskeysockets/baileys` v6/v7 и `wa-sticker-formatter` |
+| [15-troubleshooting.md](15-troubleshooting.md) | Коды ошибок (`401`, `403`, `405`, `411`, `428`, `500`, `515`), ошибки Noise, `Bad MAC`, проблемы с `ffmpeg`/SQLite |
 
-## API Reference
+## Справочник API
 
-Run `npm run build:docs` to generate Markdown API documentation from TypeScript sources into `docs/api/`.
+Запустите `npm run build:docs`, чтобы сгенерировать API-документацию в формате Markdown из исходников TypeScript в `docs/api/`.

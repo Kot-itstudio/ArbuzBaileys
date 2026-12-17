@@ -1,12 +1,12 @@
-# Stickers & EXIF Studio
+# Стикеры и EXIF Studio
 
-`arbuz-baileys/stickers` includes a built-in Sticker Studio inspired by `wa-sticker-formatter`, rewritten in strict TypeScript with **zero external EXIF binary dependencies** and full support for **sound stickers** introduced in Baileys `v7.2.2`.
+`arbuz-baileys/stickers` включает встроенный Sticker Studio, вдохновлённый `wa-sticker-formatter`, переписанный на строгом TypeScript с **нулевыми внешними бинарными зависимостями для EXIF** и полной поддержкой **звуковых стикеров**, появившихся в Baileys `v7.2.2`.
 
-You can import it from the root package `'arbuz-baileys'` or standalone via `'arbuz-baileys/stickers'`.
+Его можно импортировать из корневого пакета `'arbuz-baileys'` или отдельно через `'arbuz-baileys/stickers'`.
 
-## Creating Static & Cropped Stickers
+## Создание статических и обрезанных стикеров
 
-Install `sharp` (or have `ffmpeg` on `PATH`) for automatic resizing and format conversion to `512x512` WebP:
+Установите `sharp` (или обеспечьте наличие `ffmpeg` в `PATH`) для автоматического изменения размера и преобразования формата в WebP `512x512`:
 
 ```ts
 import { Sticker, StickerTypes } from 'arbuz-baileys/stickers';
@@ -22,18 +22,18 @@ const sticker = new Sticker('./avatar.png', {
 await client.send(jid, await sticker.toMessage({ quoted: incomingMessage }));
 ```
 
-### Crop Modes
+### Режимы обрезки
 
-| Mode | Constant | Behavior |
+| Режим | Константа | Поведение |
 | --- | --- | --- |
-| `'full'` | `StickerTypes.FULL` | Preserves aspect ratio, pads with transparent background (`contain`) |
-| `'crop'` | `StickerTypes.CROPPED` | Center-crops to fill `512x512` (`cover`) |
-| `'circle'` | `StickerTypes.CIRCLE` | Crops and applies a circular alpha mask (works with both `sharp` and `ffmpeg`, including animated GIF/video stickers) |
-| `'rounded'` | `StickerTypes.ROUNDED` | Pads/fits and applies rounded corners (works with both `sharp` and `ffmpeg`) |
+| `'full'` | `StickerTypes.FULL` | Сохраняет пропорции, дополняет прозрачным фоном (`contain`) |
+| `'crop'` | `StickerTypes.CROPPED` | Обрезает по центру, чтобы заполнить `512x512` (`cover`) |
+| `'circle'` | `StickerTypes.CIRCLE` | Обрезает и применяет круглую альфа-маску (работает и с `sharp`, и с `ffmpeg`, включая анимированные GIF/видео-стикеры) |
+| `'rounded'` | `StickerTypes.ROUNDED` | Дополняет/вписывает и применяет скруглённые углы (работает и с `sharp`, и с `ffmpeg`) |
 
-## Building from Incoming Messages (`Sticker.fromMessage`)
+## Создание из входящих сообщений (`Sticker.fromMessage`)
 
-Turn any incoming or quoted photo, GIF, video, or sticker into a customized `Sticker` in one call:
+Превратите любое входящее или цитируемое фото, GIF, видео или стикер в настроенный `Sticker` одним вызовом:
 
 ```ts
 const sticker = await Sticker.fromMessage(ctx.targetMessage, {
@@ -45,9 +45,9 @@ const sticker = await Sticker.fromMessage(ctx.targetMessage, {
 await ctx.send(await sticker.toMessage({ quoted: ctx.message }));
 ```
 
-## Animated Stickers (GIF / MP4 / WebM)
+## Анимированные стикеры (GIF / MP4 / WebM)
 
-Animated stickers require `ffmpeg` on `PATH` (or `FFMPEG_PATH`):
+Для анимированных стикеров требуется `ffmpeg` в `PATH` (или переменная `FFMPEG_PATH`):
 
 ```ts
 const animated = new Sticker('./funny.mp4', {
@@ -62,9 +62,9 @@ const animated = new Sticker('./funny.mp4', {
 await client.send(jid, await animated.toMessage());
 ```
 
-## Sound Stickers (Baileys v7.2.2+)
+## Звуковые стикеры (Baileys v7.2.2+)
 
-Attach an OGG Opus or MP4/M4A audio file (at most **1 MB** and **30 seconds**) to create a WhatsApp sound sticker:
+Прикрепите аудиофайл OGG Opus или MP4/M4A (не более **1 МБ** и **30 секунд**), чтобы создать звуковой стикер WhatsApp:
 
 ```ts
 const soundSticker = new Sticker('./image.png', {
@@ -77,11 +77,11 @@ await client.send(jid, await soundSticker.toMessage());
 ```
 
 > [!NOTE]
-> WhatsApp automatically strips sound from stickers sent to Channels/Newsletters, Status broadcasts, and Bot/Meta AI chats (`canCarryStickerSound`).
+> WhatsApp автоматически удаляет звук из стикеров, отправляемых в каналы/рассылки, в статусы и в чаты с ботами/Meta AI (`canCarryStickerSound`).
 
-## Stealing & Inspecting EXIF Metadata
+## Кража и чтение EXIF-метаданных
 
-Use `stealSticker()` to download an incoming sticker and rewrite its pack/author EXIF metadata in one call, or use `injectStickerExif()` / `readStickerExif()` directly on WebP buffers:
+Используйте `stealSticker()`, чтобы скачать входящий стикер и перезаписать его EXIF-метаданные pack/author одним вызовом, или работайте с `injectStickerExif()` / `readStickerExif()` напрямую с буферами WebP:
 
 ```ts
 import { readStickerExif, stealSticker } from 'arbuz-baileys/stickers';
@@ -102,9 +102,9 @@ const raw = await downloadIncomingMedia(incomingMessage, { client });
 console.log(readStickerExif(raw));
 ```
 
-## Raw `buildSticker()`
+## Низкоуровневый `buildSticker()`
 
-If you already have a `512x512` WebP buffer, use the lightweight synchronous builder:
+Если у вас уже есть буфер WebP `512x512`, используйте лёгкий синхронный конструктор:
 
 ```ts
 import { buildSticker } from 'arbuz-baileys';

@@ -1,66 +1,66 @@
 # ArbuzBaileys
 
-An independent, batteries-included TypeScript fork of [WhiskeySockets/Baileys](https://github.com/WhiskeySockets/Baileys) (**v7.2.3**), engineered for building reliable WhatsApp bots and automation services in Node.js.
+Независимый TypeScript-форк [WhiskeySockets/Baileys](https://github.com/WhiskeySockets/Baileys) (**v7.2.3**), готовый к использованию «из коробки» и созданный для построения надёжных WhatsApp-ботов и сервисов автоматизации на Node.js.
 
-`arbuz-baileys` keeps 100% compatibility with the Baileys API (`makeWASocket`, `useMultiFileAuthState`, `useSqliteAuthState`, `proto`, `DisconnectReason`, `WASocket`) while adding a resilient client lifecycle, per-chat rate-limited queues, SQLite and JSONL stores, a built-in Sticker Studio (EXIF + animated + sound stickers), high-level Group/Channel/Business managers, an optional Bot Router with FSM sessions, and official `baileys-voip` call integration.
+`arbuz-baileys` сохраняет 100% совместимость с API Baileys (`makeWASocket`, `useMultiFileAuthState`, `useSqliteAuthState`, `proto`, `DisconnectReason`, `WASocket`), добавляя при этом устойчивый жизненный цикл клиента, очереди с ограничением частоты запросов для каждого чата, хранилища SQLite и JSONL, встроенную Sticker Studio (EXIF + анимированные + звуковые стикеры), высокоуровневые менеджеры групп/каналов/бизнеса, опциональный Bot Router с FSM-сессиями и официальную интеграцию звонков `baileys-voip`.
 
-## Why ArbuzBaileys vs Raw Baileys
+## Зачем ArbuzBaileys вместо «чистого» Baileys
 
-| Capability | Raw Baileys | ArbuzBaileys (`arbuz-baileys`) |
+| Возможность | Чистый Baileys | ArbuzBaileys (`arbuz-baileys`) |
 | --- | --- | --- |
-| Core protocol & security | `v7.2.3` (`baileys-core`, `protococktail`) | Synced `v7.2.3` + re-exported root API |
-| Connection lifecycle | Manual `connection.update` reconnect loop | `createClient()` with exponential backoff, jitter, socket cleanup, `waitForOpen()` |
-| Auth backends | Manual setup | Pluggable `authDir`, `sqlitePath`, or custom `AuthenticationState` |
-| Outbound rate limiting | None | `SendQueue` (`global` or `per-chat` pacing + cancellation on `close()`) |
-| Bot DX & routing | DIY `messages.upsert` switch | `createBot()` router, middleware, guards, deduplication, `ctx.ask()`, FSM sessions |
-| Stickers & EXIF | Raw WebP buffer only | Built-in `Sticker` studio (`full`/`crop`/`circle`/`rounded`), pure-TS EXIF, `stealSticker()`, sound stickers |
-| Interactive & rich UI | Manual proto & `<biz>` nodes | Typed builders (`quick_reply`, `cta_copy`, `cta_call`, `single_select`, `carousel`) + fallback helper + `getInteractiveResponse()` |
-| Stores & LID/PN | DIY | `MessageStore`, `FileMessageStore` (JSONL), `SqliteMessageStore`, `DirectoryStore`, `resolveJid()` |
-| Calls (VoIP) | Separate setup | Optional `createVoipManager()` bridge powered by `baileys-voip` |
+| Базовый протокол и безопасность | `v7.2.3` (`baileys-core`, `protococktail`) | Синхронизировано с `v7.2.3` + реэкспортированный корневой API |
+| Жизненный цикл соединения | Ручной цикл переподключения на `connection.update` | `createClient()` с экспоненциальной задержкой, джиттером, очисткой сокета, `waitForOpen()` |
+| Бэкенды авторизации | Ручная настройка | Подключаемые `authDir`, `sqlitePath` или собственный `AuthenticationState` |
+| Ограничение исходящей частоты | Отсутствует | `SendQueue` (темп `global` или `per-chat` + отмена при `close()`) и `antiBan` (имитация набора текста) |
+| DX и маршрутизация ботов | Свой `switch` по `messages.upsert` | Роутер `createBot()`, middleware, гарды, дедупликация, `ctx.ask()`, FSM-сессии |
+| Стикеры и EXIF | Только сырой WebP-буфер | Встроенная `Sticker` studio (`full`/`crop`/`circle`/`rounded`), чистый на TS EXIF, `stealSticker()`, звуковые стикеры |
+| Интерактивный и расширенный UI | Ручной proto и узлы `<biz>` | Типизированные билдеры (`quick_reply`, `cta_copy`, `cta_call`, `single_select`, `carousel`) + помощник fallback + `getInteractiveResponse()` |
+| Хранилища и LID/PN | Своими силами | `MessageStore`, `FileMessageStore` (JSONL), `SqliteMessageStore`, `DirectoryStore`, `resolveJid()` |
+| Звонки (VoIP) | Отдельная настройка | Опциональный мост `createVoipManager()` на базе `baileys-voip` |
 
-## Architecture
+## Архитектура
 
 ```mermaid
 flowchart TB
-    App["Your Bot / Service"] --> Bot["arbuz-baileys/bot (Router, Middleware, Guards, FSM)"]
-    App --> Managers["Managers: groups / channels / business / stickers / calls"]
-    App --> Builders["Message Builders & Incoming Parsers"]
-    Bot --> Client["createClient (Lifecycle, Backoff, SendQueue, Presence, waitForMessage)"]
+    App["Ваш бот / сервис"] --> Bot["arbuz-baileys/bot (роутер, middleware, гарды, FSM)"]
+    App --> Managers["Менеджеры: groups / channels / business / stickers / calls"]
+    App --> Builders["Билдеры сообщений и парсеры входящих"]
+    Bot --> Client["createClient (жизненный цикл, backoff, SendQueue, presence, waitForMessage)"]
     Managers --> Client
     Builders --> Client
-    Client --> Core["Baileys v7.2.3 Core (Socket, Signal, LID Mapping, SQLite/File Auth)"]
+    Client --> Core["Ядро Baileys v7.2.3 (Socket, Signal, маппинг LID, SQLite/File Auth)"]
     Core --> Native["baileys-core (Rust/WASM) + protococktail + libsignal"]
 ```
 
-## Modular Feature Imports
+## Модульные импорты возможностей
 
-Import everything from `'arbuz-baileys'`, or pick only the feature modules you need:
+Импортируйте всё из `'arbuz-baileys'` или выбирайте только нужные модули возможностей:
 
-- `arbuz-baileys` — full bundle (Baileys `v7.2.3` + client + all feature modules)
+- `arbuz-baileys` — полный пакет (Baileys `v7.2.3` + клиент + все модули возможностей)
 - `arbuz-baileys/stickers` — `Sticker`, `StickerTypes`, `createSticker`, `stealSticker`, `injectStickerExif`, `readStickerExif`
-- `arbuz-baileys/bot` — `createBot`, `onlyGroup`, `onlyPrivate`, `onlyAdmin`, `onlyBotAdmin`, `onlyOwner`, `cooldown`, session stores
+- `arbuz-baileys/bot` — `createBot`, `onlyGroup`, `onlyPrivate`, `onlyAdmin`, `onlyBotAdmin`, `onlyOwner`, `cooldown`, хранилища сессий
 - `arbuz-baileys/stores` — `createMessageStore`, `createFileMessageStore`, `createSqliteMessageStore`, `createDirectoryStore`, `createSqliteDirectoryStore`
-- `arbuz-baileys/messages` — text, media, album, interactive, rich, location, contact, event, and incoming parsers
-- `arbuz-baileys/groups` — `createGroupManager` (cached metadata, moderation, `mentionAll`, group status, group history)
-- `arbuz-baileys/channels` — `createChannelManager` (Newsletter creation, posts, reactions, metadata)
-- `arbuz-baileys/business` — `createBusinessManager` (catalog, products, labels, Business agents & chat assignment)
-- `arbuz-baileys/calls` — `createVoipManager` (optional `baileys-voip` bridge for 1:1, group calls, call links)
+- `arbuz-baileys/messages` — текст, медиа, альбомы, интерактивные сообщения, rich-сообщения, геолокация, контакты, события и парсеры входящих сообщений
+- `arbuz-baileys/groups` — `createGroupManager` (кэшированные метаданные, модерация, `mentionAll`, статус группы, история группы)
+- `arbuz-baileys/channels` — `createChannelManager` (создание Newsletter, посты, реакции, метаданные)
+- `arbuz-baileys/business` — `createBusinessManager` (каталог, товары, метки, бизнес-агенты и назначение чатов)
+- `arbuz-baileys/calls` — `createVoipManager` (опциональный мост `baileys-voip` для звонков 1:1, групповых звонков, ссылок на звонок)
 
-## Requirements
+## Требования
 
-- **Node.js**: `^22.12.0`, `^24.0.0`, or `>=26.0.0`
-- **Optional peer dependencies** (install only what you use):
-  - `better-sqlite3` — for `sqlitePath` auth and SQLite stores
-  - `sharp` (and/or `ffmpeg` on `PATH`) — for image/video/animated sticker conversion
-  - `baileys-voip` + `node-datachannel` — for voice/video calls
+- **Node.js**: `^22.12.0`, `^24.0.0` или `>=26.0.0`
+- **Опциональные peer-зависимости** (устанавливайте только то, что используете):
+  - `better-sqlite3` — для авторизации через `sqlitePath` и хранилищ SQLite
+  - `sharp` (и/или `ffmpeg` в `PATH`) — для конвертации изображений/видео/анимированных стикеров
+  - `baileys-voip` + `node-datachannel` — для голосовых/видеозвонков
 
-## Installation
+## Установка
 
 ```bash
 npm install arbuz-baileys
 ```
 
-With optional features:
+С дополнительными возможностями:
 
 ```bash
 # Production SQLite auth & stores + Sticker Studio
@@ -70,7 +70,7 @@ npm install arbuz-baileys better-sqlite3 sharp
 npm install arbuz-baileys baileys-voip node-datachannel
 ```
 
-## 60-Second Quick Start
+## Быстрый старт за 60 секунд
 
 ```ts
 import { createClient, createBot, createLogger } from 'arbuz-baileys';
@@ -93,40 +93,40 @@ bot.command('ask', async (ctx) => {
 });
 ```
 
-## Feature Support Matrix
+## Матрица поддержки возможностей
 
-| Feature | Android | iPhone | Web | Notes |
+| Возможность | Android | iPhone | Web | Примечания |
 | --- | --- | --- | --- | --- |
-| Text, replies, mentions, link previews | ✅ | ✅ | ✅ | Standard messages + `buildContextInfo` |
-| Edit, delete, pin, forward, reactions, polls | ✅ | ✅ | ✅ | Includes `getPollVotes()` aggregation |
-| Image, video, PTV, audio/PTT, document, albums | ✅ | ✅ | ✅ | Includes `v7.2.2` group album fixes |
-| Stickers, EXIF packs, animated & sound stickers | ✅ | ✅ | ✅ | Built-in `arbuz-baileys/stickers` + `v7.2.2` sound stickers |
-| View-once (images, videos, voice notes) | ✅ | ✅ | ✅ | Outbound & `downloadIncomingMedia()` |
-| Interactive (`quick_reply`, `single_select`, `carousel`, `cta_copy`) | ✅ | ⚠️ | ⚠️ | Use `sendInteractiveWithFallback()` for non-Android clients |
-| Group status & group history sharing | ✅ | ✅ | ✅ | Synced from Baileys `v7.2.x` |
-| Channels (Newsletters) & Business chat assignments | ✅ | ✅ | ✅ | Synced from Baileys `v7.2.2` |
-| 1:1 & Group VoIP calls, call links | ✅ | ✅ | ✅ | Via `baileys-voip` (`arbuz-baileys/calls`) |
+| Текст, ответы, упоминания, превью ссылок | ✅ | ✅ | ✅ | Стандартные сообщения + `buildContextInfo` |
+| Редактирование, удаление, закрепление, пересылка, реакции, опросы | ✅ | ✅ | ✅ | Включает агрегацию `getPollVotes()` |
+| Изображения, видео, PTV, аудио/PTT, документы, альбомы | ✅ | ✅ | ✅ | Включает исправления групповых альбомов из `v7.2.2` |
+| Стикеры, EXIF-паки, анимированные и звуковые стикеры | ✅ | ✅ | ✅ | Встроенный `arbuz-baileys/stickers` + звуковые стикеры из `v7.2.2` |
+| Просмотр один раз (изображения, видео, голосовые заметки) | ✅ | ✅ | ✅ | Исходящие и `downloadIncomingMedia()` |
+| Интерактивные (`quick_reply`, `single_select`, `carousel`, `cta_copy`) | ✅ | ⚠️ | ⚠️ | Используйте `sendInteractiveWithFallback()` для клиентов не на Android |
+| Статус группы и публикация истории группы | ✅ | ✅ | ✅ | Синхронизировано из Baileys `v7.2.x` |
+| Каналы (Newsletters) и назначение бизнес-чатов | ✅ | ✅ | ✅ | Синхронизировано из Baileys `v7.2.2` |
+| VoIP-звонки 1:1 и групповые, ссылки на звонок | ✅ | ✅ | ✅ | Через `baileys-voip` (`arbuz-baileys/calls`) |
 
-## Example Bots
+## Примеры ботов
 
-Seven runnable, production-patterned bots live in [`examples/bots/`](examples/bots/README.md):
+Семь готовых к запуску ботов, построенных по production-паттернам, находятся в [`examples/bots/`](examples/bots/README.md):
 
-- `npm run bot:command` — Command router, middleware, cooldowns, owner guard, `ctx.ask()`, polls
-- `npm run bot:menu` — Interactive shop/support FSM with buttons, lists, carousels, and `--fallback` mode
-- `npm run bot:group` — Group moderator (welcome/bye, anti-invite, `/kick`, `/promote`, `/tagall`, `/status`, LID/PN resolution)
-- `npm run bot:sticker` — Sticker Studio (crop/circle/rounded, `/steal` EXIF, `/exif`, sound stickers, albums, view-once save)
-- `npm run bot:sqlite` — SQLite auth + auto-migration from `authDir` + `SqliteMessageStore` & `SqliteDirectoryStore`
-- `npm run bot:channel` — Channels/Newsletters + Business catalog, agents, and chat assignments
-- `npm run bot:voip` — VoIP call auto-responder / player / group calls via `baileys-voip`
+- `npm run bot:command` — роутер команд, middleware, cooldown-ы, гард владельца, `ctx.ask()`, опросы
+- `npm run bot:menu` — интерактивный FSM магазина/поддержки с кнопками, списками, каруселями и режимом `--fallback`
+- `npm run bot:group` — модератор группы (приветствие/прощание, анти-инвайт, `/kick`, `/promote`, `/tagall`, `/status`, разрешение LID/PN)
+- `npm run bot:sticker` — Sticker Studio (crop/circle/rounded, `/steal` EXIF, `/exif`, звуковые стикеры, альбомы, сохранение view-once)
+- `npm run bot:sqlite` — SQLite-авторизация + автомиграция из `authDir` + `SqliteMessageStore` и `SqliteDirectoryStore`
+- `npm run bot:channel` — каналы/Newsletters + бизнес-каталог, агенты и назначение чатов
+- `npm run bot:voip` — VoIP-автоответчик / плеер / групповые звонки через `baileys-voip`
 
-## Documentation
+## Документация
 
-Full documentation is in [`docs/README.md`](docs/README.md).
+Полная документация находится в [`docs/README.md`](docs/README.md).
 
-## Security
+## Безопасность
 
-Never commit `auth/`, `data/`, `*.sqlite`, or `.env` files. `.gitignore` already excludes them, and `createLogger()` redacts Signal keys, `creds`, `noiseKey`, `advSecretKey`, and `routingInfo`.
+Никогда не коммитьте файлы `auth/`, `data/`, `*.sqlite` или `.env`. `.gitignore` уже исключает их, а `createLogger()` скрывает ключи Signal, `creds`, `noiseKey`, `advSecretKey` и `routingInfo`.
 
-## License
+## Лицензия
 
-MIT. See [LICENSE](LICENSE), [LICENSE-BAILEYS](LICENSE-BAILEYS), and [NOTICE](NOTICE).
+MIT. См. [LICENSE](LICENSE), [LICENSE-BAILEYS](LICENSE-BAILEYS) и [NOTICE](NOTICE).

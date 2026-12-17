@@ -1,10 +1,10 @@
-# Migration from Upstream Baileys & `wa-sticker-formatter`
+# Миграция с апстрим-версии Baileys и `wa-sticker-formatter`
 
-`arbuz-baileys` re-exports the full `@whiskeysockets/baileys` `v7.2.3` API from its root entry point, so existing code can be migrated incrementally.
+`arbuz-baileys` реэкспортирует полный API `@whiskeysockets/baileys` `v7.2.3` из своей корневой точки входа, поэтому существующий код можно мигрировать постепенно.
 
-## Package Replacement
+## Замена пакета
 
-Replace `@whiskeysockets/baileys` imports with `'arbuz-baileys'`:
+Замените импорты `@whiskeysockets/baileys` на `'arbuz-baileys'`:
 
 ```ts
 // Before
@@ -14,24 +14,24 @@ import makeWASocket, { DisconnectReason, useMultiFileAuthState } from '@whiskeys
 import { createClient, makeWASocket, DisconnectReason, useMultiFileAuthState } from 'arbuz-baileys';
 ```
 
-## API Mapping
+## Соответствие API
 
-| Task | Raw Baileys | ArbuzBaileys |
+| Задача | Исходный Baileys | ArbuzBaileys |
 | --- | --- | --- |
-| Socket + reconnect | `makeWASocket({ auth })` + manual loop | `createClient({ sqlitePath / authDir })` |
-| Text / reply / mention | `sock.sendMessage(jid, { text, quoted })` | `client.send(jid, buildReply(text, quoted))` |
-| Media | `{ image, caption }` | `buildImage(src, { caption, quoted })` |
-| Album | `album` + `association` | `buildAlbum()` + `buildAlbumImage()` |
-| Interactive UI | Manual `<biz>` + `relayMessage` | `buildQuickReplies()` / `buildListMenu()` + `client.sendInteractive()` |
-| Interactive responses | Manual switch over 4 proto types | `getInteractiveResponse(msg)` |
-| Stickers + EXIF | `wa-sticker-formatter` | Built-in `new Sticker(...)` (`arbuz-baileys/stickers`) |
-| Message & contact store | Custom store | `createSqliteMessageStore()` / `createSqliteDirectoryStore()` |
-| Command routing | Manual `messages.upsert` switch | `createBot(client)` (`arbuz-baileys/bot`) |
-| Calls | Separate `baileys-voip` setup | `createVoipManager(client)` (`arbuz-baileys/calls`) |
+| Сокет + переподключение | `makeWASocket({ auth })` + ручной цикл | `createClient({ sqlitePath / authDir })` |
+| Текст / ответ / упоминание | `sock.sendMessage(jid, { text, quoted })` | `client.send(jid, buildReply(text, quoted))` |
+| Медиа | `{ image, caption }` | `buildImage(src, { caption, quoted })` |
+| Альбом | `album` + `association` | `buildAlbum()` + `buildAlbumImage()` |
+| Интерактивный интерфейс | Ручной `<biz>` + `relayMessage` | `buildQuickReplies()` / `buildListMenu()` + `client.sendInteractive()` |
+| Интерактивные ответы | Ручной `switch` по 4 типам proto | `getInteractiveResponse(msg)` |
+| Стикеры + EXIF | `wa-sticker-formatter` | Встроенный `new Sticker(...)` (`arbuz-baileys/stickers`) |
+| Хранилище сообщений и контактов | Собственное хранилище | `createSqliteMessageStore()` / `createSqliteDirectoryStore()` |
+| Маршрутизация команд | Ручной `switch` по `messages.upsert` | `createBot(client)` (`arbuz-baileys/bot`) |
+| Звонки | Отдельная настройка `baileys-voip` | `createVoipManager(client)` (`arbuz-baileys/calls`) |
 
-## Migrating from `wa-sticker-formatter`
+## Миграция с `wa-sticker-formatter`
 
-`arbuz-baileys/stickers` mirrors the `Sticker` class API while eliminating `node-webpmux` / `wa-sticker-formatter` dependencies and adding sound sticker support:
+`arbuz-baileys/stickers` повторяет API класса `Sticker`, избавляясь от зависимостей `node-webpmux` / `wa-sticker-formatter` и добавляя поддержку звуковых стикеров:
 
 ```ts
 // Before

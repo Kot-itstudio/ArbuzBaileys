@@ -1,26 +1,26 @@
-# Example Bots
+# Примеры ботов
 
-Runnable, production-patterned WhatsApp bots built with `ArbuzBaileys`.
+Запускаемые WhatsApp-боты, построенные по production-паттернам на `ArbuzBaileys`.
 
-## Prerequisites
+## Предварительные требования
 
-1. Build or run from the repository root with `tsx` (no separate build step required when using `npm run bot:*`).
-2. Copy `examples/.env.example` or export environment variables as needed:
-   - `WA_PAIR_NUMBER` to pair with an 8-digit code instead of QR.
-   - `WA_OWNERS` for owner-only commands.
-   - `WA_AUDIO` for sound stickers (`04-media-sticker-bot`) and call audio playback (`07-voip-responder-bot`).
-3. Optional system tools:
-   - `ffmpeg` on `PATH` (or `FFMPEG_PATH`) for animated/video stickers and VoIP audio transcoding.
-   - `node-datachannel` (`npm install node-datachannel`) if you run `07-voip-responder-bot` in Node.js.
+1. Соберите проект или запускайте из корня репозитория через `tsx` (отдельный шаг сборки не требуется при использовании `npm run bot:*`).
+2. Скопируйте `examples/.env.example` или при необходимости задайте переменные окружения:
+   - `WA_PAIR_NUMBER` — для привязки с помощью 8-значного кода вместо QR.
+   - `WA_OWNERS` — для команд, доступных только владельцу.
+   - `WA_AUDIO` — для звуковых стикеров (`04-media-sticker-bot`) и воспроизведения аудио в звонках (`07-voip-responder-bot`).
+3. Опциональные системные инструменты:
+   - `ffmpeg` в `PATH` (или `FFMPEG_PATH`) — для анимированных/видеостикеров и транскодирования аудио в VoIP.
+   - `node-datachannel` (`npm install node-datachannel`) — если вы запускаете `07-voip-responder-bot` в Node.js.
 
-## Bot Suite
+## Набор ботов
 
-| Script | Folder | Highlights |
+| Скрипт | Папка | Основные возможности |
 | --- | --- | --- |
-| `npm run bot:command` | `01-command-bot` | QR/pairing auth, `createBot` router, middleware, `cooldown`, `onlyOwner`, `ctx.ask()`, polls |
-| `npm run bot:menu` | `02-interactive-menu-bot` | Multi-step FSM sessions, quick replies, list menus, carousels, promo copy button, `--fallback` mode |
-| `npm run bot:group` | `03-group-moderator-bot` | Welcome/goodbye events, anti-invite filter, `/kick`, `/promote`, `/demote`, `/tagall`, `/status`, LID/PN resolution |
-| `npm run bot:sticker` | `04-media-sticker-bot` | Built-in `Sticker` studio (`full`/`crop`/`circle`/`rounded`), EXIF `/steal` & `/exif`, sound stickers, albums, view-once save |
+| `npm run bot:command` | `01-command-bot` | Авторизация по QR/коду привязки, роутер `createBot`, middleware, `cooldown`, `onlyOwner`, `ctx.ask()`, опросы |
+| `npm run bot:menu` | `02-interactive-menu-bot` | Многошаговые FSM-сессии, быстрые ответы, меню-списки, карусели, кнопка копирования промокода, режим `--fallback` |
+| `npm run bot:group` | `03-group-moderator-bot` | События приветствия/прощания, фильтр анти-инвайтов, `/kick`, `/promote`, `/demote`, `/tagall`, `/status`, разрешение LID/PN |
+| `npm run bot:sticker` | `04-media-sticker-bot` | Встроенная студия `Sticker` (`full`/`crop`/`circle`/`rounded`), EXIF `/steal` и `/exif`, звуковые стикеры, альбомы, сохранение view-once |
 | `npm run bot:sqlite` | `05-sqlite-persistent-bot` | `useSqliteAuthState`, `migrateAuthState`, `SqliteMessageStore`, `SqliteDirectoryStore`, `/history`, `/search` |
-| `npm run bot:channel` | `06-channel-business-bot` | WhatsApp Channels/Newsletters, Business catalog, Business agents & chat assignment (`agent.update`, `chat-assignment.update`) |
-| `npm run bot:voip` | `07-voip-responder-bot` | `baileys-voip` auto-reject (`--mode=reject`) or auto-answer (`--mode=answer`), `/call`, `/groupcall`, `/calllink` |
+| `npm run bot:channel` | `06-channel-business-bot` | Каналы/Newsletters WhatsApp, бизнес-каталог, бизнес-агенты и назначение чатов (`agent.update`, `chat-assignment.update`) |
+| `npm run bot:voip` | `07-voip-responder-bot` | Автоотклонение (`--mode=reject`) или автоответ (`--mode=answer`) через `baileys-voip`, `/call`, `/groupcall`, `/calllink` |

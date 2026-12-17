@@ -1,6 +1,6 @@
-# Incoming Messages & JID / LID Resolution
+# Входящие сообщения и разрешение JID / LID
 
-## Handling `messages.upsert`
+## Обработка `messages.upsert`
 
 ```ts
 import {
@@ -26,19 +26,19 @@ client.on('messages.upsert', ({ messages, type }) => {
 });
 ```
 
-### What `getMessageText()` Extracts
+### Что извлекает `getMessageText()`
 
-`getMessageText()` unwraps `viewOnceMessage`, `viewOnceMessageV2`, `viewOnceMessageV2Extension`, `documentWithCaptionMessage`, `ephemeralMessage`, and `editedMessage`, then extracts text from:
-- `conversation` and `extendedTextMessage.text`
+`getMessageText()` разворачивает `viewOnceMessage`, `viewOnceMessageV2`, `viewOnceMessageV2Extension`, `documentWithCaptionMessage`, `ephemeralMessage` и `editedMessage`, а затем извлекает текст из:
+- `conversation` и `extendedTextMessage.text`
 - `imageMessage.caption`, `videoMessage.caption`, `documentMessage.caption`
 - `buttonsResponseMessage`, `templateButtonReplyMessage`, `listResponseMessage`, `interactiveResponseMessage`
 - `pollCreationMessage.name` / `pollCreationMessageV3.name`
 
-Use `getQuotedMessage(msg)` to reconstruct a `WAMessage` for the message being replied to (for example, `/sticker` or `/steal` on a quoted image/sticker).
+Используйте `getQuotedMessage(msg)`, чтобы восстановить `WAMessage` для сообщения, на которое отвечают (например, `/sticker` или `/steal` по цитируемому изображению/стикеру).
 
-## Downloading & Streaming Incoming Media
+## Скачивание и потоковая передача входящих медиафайлов
 
-Pass `{ client }` to `downloadIncomingMedia()` so Baileys can automatically request a fresh media URL via `updateMediaMessage()` if the CDN link has expired:
+Передайте `{ client }` в `downloadIncomingMedia()`, чтобы Baileys мог автоматически запросить свежий URL медиа через `updateMediaMessage()`, если ссылка CDN истекла:
 
 ```ts
 import { downloadIncomingMedia, saveIncomingMedia } from 'arbuz-baileys';
@@ -50,11 +50,11 @@ const buffer = await downloadIncomingMedia(msg, { client });
 await saveIncomingMedia(msg, `./downloads/${msg.key.id}.bin`, { client });
 ```
 
-## Understanding LID vs Phone Number (`@lid` vs `@s.whatsapp.net`)
+## Понимание LID и номера телефона (`@lid` против `@s.whatsapp.net`)
 
-Starting with WhatsApp multi-device and Baileys v7, participants and chats frequently use **LID** addresses (`123456789@lid`) instead of phone-number JIDs (`15551234567@s.whatsapp.net`).
+Начиная с WhatsApp с несколькими устройствами и Baileys v7, участники и чаты часто используют **LID**-адреса (`123456789@lid`) вместо JID номеров телефонов (`15551234567@s.whatsapp.net`).
 
-`arbuz-baileys` provides unified helpers in `src/client/jid.ts` (re-exported from root):
+`arbuz-baileys` предоставляет единые вспомогательные функции в `src/client/jid.ts` (реэкспортируются из корня):
 
 ```ts
 import {

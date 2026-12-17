@@ -1,17 +1,17 @@
-# Troubleshooting
+# Устранение неполадок
 
-Run the built-in environment diagnostics first to inspect Node.js version, optional peer packages, `ffmpeg`, local folders, and (`--online`) live WhatsApp Web version reachability:
+Сначала запустите встроенную диагностику окружения, чтобы проверить версию Node.js, необязательные peer-пакеты, `ffmpeg`, локальные каталоги и (с флагом `--online`) доступность актуальной версии WhatsApp Web:
 
 ```bash
 npm run doctor
 npm run doctor -- --online
 ```
 
-## `405` Connection Rejected / Outdated Client Version
+## `405` Connection Rejected / устаревшая версия клиента
 
-**Cause**: WhatsApp rejected the bundled `version` tuple as too old.
+**Причина**: WhatsApp отклонил встроенный кортеж `version` как слишком старый.
 
-**Fix**: Fetch the latest WhatsApp Web revision dynamically:
+**Решение**: получите последнюю ревизию WhatsApp Web динамически:
 
 ```ts
 import { createClient, fetchLatestBaileysVersion } from 'arbuz-baileys';
@@ -20,48 +20,48 @@ const { version } = await fetchLatestBaileysVersion();
 const client = await createClient({ sqlitePath: './data/bot.sqlite', socketConfig: { version } });
 ```
 
-## `Connection Failure` During Noise Handshake
+## `Connection Failure` во время Noise-рукопожатия
 
-**Causes**:
-- Temporary IP rate-limit from WhatsApp after rapid repeated reconnects.
-- Firewall, corporate proxy, or ISP blocking `wss://web.whatsapp.com/ws/chat`.
-- Corrupt session credentials.
+**Причины**:
+- Временное ограничение частоты запросов по IP со стороны WhatsApp после быстрых повторных переподключений.
+- Брандмауэр, корпоративный прокси или провайдер блокируют `wss://web.whatsapp.com/ws/chat`.
+- Повреждённые учётные данные сессии.
 
-**Fixes**:
-1. Wait 15–60 minutes before retrying from the same IP, or test via a different network/proxy (`socketConfig.agent`).
-2. Ensure no second process is using the same `sqlitePath` or `authDir`.
+**Решения**:
+1. Подождите 15–60 минут перед повторной попыткой с того же IP или проверьте через другую сеть/прокси (`socketConfig.agent`).
+2. Убедитесь, что второй процесс не использует тот же `sqlitePath` или `authDir`.
 
-## `401 loggedOut` or `440 connectionReplaced`
+## `401 loggedOut` или `440 connectionReplaced`
 
-- `401`: the device was unlinked from WhatsApp on the phone. Re-pair by removing the session (or setting `resetOnLoggedOut: true` if intentional).
-- `440`: another socket opened with the same credentials. Stop the duplicate process.
+- `401`: устройство было отвязано от WhatsApp на телефоне. Выполните повторное сопряжение, удалив сессию (или установите `resetOnLoggedOut: true`, если это намеренно).
+- `440`: другой сокет открыт с теми же учётными данными. Остановите дублирующий процесс.
 
-## `Bad MAC` / `Closing session` / Decryption Failures
+## `Bad MAC` / `Closing session` / ошибки расшифровки
 
-**Causes**:
-- Two processes wrote to the same `authDir` concurrently.
-- `shouldSyncHistoryMessage` disabled all sync types, preventing initial LID mappings from arriving.
+**Причины**:
+- Два процесса одновременно записывали в один и тот же `authDir`.
+- В `shouldSyncHistoryMessage` были отключены все типы синхронизации, из-за чего не поступали начальные сопоставления LID.
 
-**Fixes**:
-- Migrate from `authDir` to `sqlitePath` (`useSqliteAuthState`).
-- Leave `INITIAL_BOOTSTRAP` and `NON_BLOCKING_DATA` enabled in `shouldSyncHistoryMessage`.
-- Raise logger level to `'warn'` (`createLogger({ level: 'warn' })`) to silence benign Signal session rotation debug noise.
+**Решения**:
+- Перейдите с `authDir` на `sqlitePath` (`useSqliteAuthState`).
+- Оставьте `INITIAL_BOOTSTRAP` и `NON_BLOCKING_DATA` включёнными в `shouldSyncHistoryMessage`.
+- Поднимите уровень логгера до `'warn'` (`createLogger({ level: 'warn' })`), чтобы заглушить безобидный отладочный шум ротации сессий Signal.
 
-## Interactive Buttons or Carousels Not Rendering
+## Интерактивные кнопки или карусели не отображаются
 
-- Send via `client.sendInteractive(jid, result.content)`, not `client.send()`.
-- Remember iOS and WhatsApp Web do not reliably render `nativeFlowMessage` from non-Business API senders. Use `sendInteractiveWithFallback(client, jid, built, { useFallback: true })` or support numbered text replies (`1`, `2`, `3`).
-- For carousels, media must be pre-uploaded with `prepareWAMessageMedia()`.
+- Отправляйте через `client.sendInteractive(jid, result.content)`, а не через `client.send()`.
+- Помните, что iOS и WhatsApp Web ненадёжно отображают `nativeFlowMessage` от отправителей вне Business API. Используйте `sendInteractiveWithFallback(client, jid, built, { useFallback: true })` или поддерживайте ответы нумерованным текстом (`1`, `2`, `3`).
+- Для каруселей медиа нужно предварительно загрузить с помощью `prepareWAMessageMedia()`.
 
-## `ffmpeg` or `sharp` Errors in Sticker Studio
+## Ошибки `ffmpeg` или `sharp` в Sticker Studio
 
-- Animated stickers (GIF/MP4/WebM) require `ffmpeg` on `PATH` or `FFMPEG_PATH=/path/to/ffmpeg`.
-- Static images work with either `sharp` (`npm install sharp`) or `ffmpeg`.
-- Sound stickers require OGG Opus or MP4/M4A audio at most 1 MB and 30 seconds.
+- Анимированные стикеры (GIF/MP4/WebM) требуют `ffmpeg` в `PATH` или `FFMPEG_PATH=/path/to/ffmpeg`.
+- Статические изображения работают как с `sharp` (`npm install sharp`), так и с `ffmpeg`.
+- Звуковые стикеры требуют аудио OGG Opus или MP4/M4A размером не более 1 МБ и длительностью до 30 секунд.
 
-## `better-sqlite3` Module Not Found or Native ABI Mismatch
+## Модуль `better-sqlite3` не найден или несовместимость нативного ABI
 
-Install `better-sqlite3` matching your current Node.js major version:
+Установите `better-sqlite3`, соответствующий вашей текущей мажорной версии Node.js:
 
 ```bash
 npm install better-sqlite3

@@ -1,23 +1,23 @@
-# Getting Started
+# Начало работы
 
-This guide covers installing `arbuz-baileys`, choosing an authentication storage backend, and pairing your first WhatsApp account via QR code or 8-digit pairing code.
+Это руководство описывает установку `arbuz-baileys`, выбор бэкенда для хранения данных аутентификации и привязку первого аккаунта WhatsApp с помощью QR-кода или 8-значного кода привязки.
 
-## System Requirements
+## Системные требования
 
-- **Node.js** `^22.12.0`, `^24.0.0`, or `>=26.0.0` (native ESM).
-- **Optional runtime tools**:
-  - `ffmpeg` on `PATH` (or via `FFMPEG_PATH`) for animated/video sticker conversion and VoIP audio transcoding.
-  - `better-sqlite3` for SQLite-backed session and message storage.
-  - `sharp` for fast in-process static sticker conversion and thumbnail generation.
-  - `baileys-voip` + `node-datachannel` for voice and video calls.
+- **Node.js** `^22.12.0`, `^24.0.0` или `>=26.0.0` (нативный ESM).
+- **Дополнительные инструменты среды выполнения**:
+  - `ffmpeg` в `PATH` (или через `FFMPEG_PATH`) для конвертации анимированных/видеостикеров и транскодирования аудио в VoIP.
+  - `better-sqlite3` для хранения сессий и сообщений в SQLite.
+  - `sharp` для быстрой конвертации статических стикеров и генерации миниатюр прямо в процессе.
+  - `baileys-voip` + `node-datachannel` для голосовых и видеозвонков.
 
-## Installation
+## Установка
 
 ```bash
 npm install arbuz-baileys
 ```
 
-Install optional peer dependencies only for the features you enable:
+Устанавливайте необязательные peer-зависимости только для тех возможностей, которые вы включаете:
 
 ```bash
 # Recommended for production bots (SQLite auth + fast image stickers)
@@ -27,17 +27,17 @@ npm install arbuz-baileys better-sqlite3 sharp
 npm install arbuz-baileys baileys-voip node-datachannel
 ```
 
-## Choosing an Auth Backend
+## Выбор бэкенда аутентификации
 
-Every connected WhatsApp device maintains Signal protocol keys and session credentials. **Never share one auth store across two running processes** — concurrent Noise/Signal key mutations will desynchronize the session and trigger `badSession` or `Bad MAC` errors.
+Каждое подключённое устройство WhatsApp хранит ключи протокола Signal и учётные данные сессии. **Никогда не используйте одно хранилище аутентификации в двух одновременно работающих процессах** — параллельные изменения ключей Noise/Signal приведут к рассинхронизации сессии и ошибкам `badSession` или `Bad MAC`.
 
-| Backend | Option | Best For |
+| Бэкенд | Опция | Для чего лучше всего подходит |
 | --- | --- | --- |
-| Multi-file JSON | `authDir: './auth/bot'` | Quick local experiments, zero native deps |
-| SQLite (WAL + `BEGIN IMMEDIATE`) | `sqlitePath: './data/bot.sqlite'` | Production bots, atomic key updates, fast startup |
-| Custom adapter | `auth: { state, saveCreds, reset?, close? }` | Redis, PostgreSQL, or encrypted external vaults |
+| Мультифайловый JSON | `authDir: './auth/bot'` | Быстрые локальные эксперименты, отсутствие нативных зависимостей |
+| SQLite (WAL + `BEGIN IMMEDIATE`) | `sqlitePath: './data/bot.sqlite'` | Продакшен-боты, атомарные обновления ключей, быстрый запуск |
+| Пользовательский адаптер | `auth: { state, saveCreds, reset?, close? }` | Redis, PostgreSQL или зашифрованные внешние хранилища |
 
-### Example: SQLite Auth (Recommended)
+### Пример: аутентификация в SQLite (рекомендуется)
 
 ```ts
 import { createClient, createLogger } from 'arbuz-baileys';
@@ -55,9 +55,9 @@ await client.waitForOpen();
 console.log('Connected as', client.socket.user?.id);
 ```
 
-### Example: 8-Digit Pairing Code
+### Пример: 8-значный код привязки
 
-Instead of scanning a QR code, you can request a phone-number pairing code:
+Вместо сканирования QR-кода можно запросить код привязки по номеру телефона:
 
 ```ts
 import { createClient, createLogger } from 'arbuz-baileys';
@@ -73,11 +73,11 @@ const client = await createClient({
 });
 ```
 
-On the phone: open **WhatsApp → Linked Devices → Link a Device → Link with phone number instead** and enter the 8-character code.
+На телефоне откройте **WhatsApp → Связанные устройства → Привязать устройство → Привязать по номеру телефона** и введите 8-символьный код.
 
-## Migrating an Existing `authDir` to SQLite
+## Перенос существующего `authDir` в SQLite
 
-If you already have a paired multi-file session in `./auth/bot`, use Baileys' `migrateAuthState` (re-exported by `arbuz-baileys`) to copy credentials and Signal keys into SQLite without re-scanning:
+Если у вас уже есть привязанная мультифайловая сессия в `./auth/bot`, используйте `migrateAuthState` из Baileys (реэкспортируется в `arbuz-baileys`), чтобы скопировать учётные данные и ключи Signal в SQLite без повторного сканирования:
 
 ```ts
 import { migrateAuthState, useMultiFileAuthState, useSqliteAuthState } from 'arbuz-baileys';
@@ -92,9 +92,9 @@ sqlite.close();
 console.log('Migrated:', result.counts, 'Verified:', result.verified);
 ```
 
-## Pinning or Fetching the WhatsApp Web Version
+## Фиксация или получение версии WhatsApp Web
 
-WhatsApp periodically rejects outdated client revisions with HTTP/stream error `405`. If you hit `405`, fetch the live revision at startup:
+WhatsApp периодически отклоняет устаревшие ревизии клиента с ошибкой HTTP/потока `405`. Если вы столкнулись с `405`, получайте актуальную ревизию при запуске:
 
 ```ts
 import { createClient, fetchLatestBaileysVersion } from 'arbuz-baileys';
@@ -106,7 +106,7 @@ const client = await createClient({
 });
 ```
 
-## Next Steps
+## Что дальше
 
-- [02-client-and-lifecycle.md](02-client-and-lifecycle.md) — Reconnect policies, `SendQueue`, and client helpers
-- [11-building-bots.md](11-building-bots.md) — Building structured bots with `createBot()`
+- [02-client-and-lifecycle.md](02-client-and-lifecycle.md) — Политики переподключения, `SendQueue` и вспомогательные методы клиента
+- [11-building-bots.md](11-building-bots.md) — Создание структурированных ботов с помощью `createBot()`

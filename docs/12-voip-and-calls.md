@@ -1,8 +1,8 @@
-# VoIP & Calls (`baileys-voip`)
+# VoIP и звонки (`baileys-voip`)
 
-`arbuz-baileys` supports both lightweight incoming call handling (auto-rejecting or reacting to `call` events) and full **1:1, group calls, video calls, and call links** through the official [`baileys-voip`](https://github.com/WhiskeySockets/Baileys/tree/master/packages/voip) package.
+`arbuz-baileys` поддерживает как простое обращение со входящими звонками (автоотклонение или реакция на события `call`), так и полноценные **звонки 1:1, групповые, видеозвонки и ссылки на звонки** через официальный пакет [`baileys-voip`](https://github.com/WhiskeySockets/Baileys/tree/master/packages/voip).
 
-## Simple Call Auto-Rejection (No Extra Dependencies)
+## Простое автоотклонение звонков (без дополнительных зависимостей)
 
 ```ts
 const client = await createClient({
@@ -19,17 +19,17 @@ client.on('call', async (calls) => {
 });
 ```
 
-Or reject manually with `client.rejectCall(call)`.
+Или отклоните вручную с помощью `client.rejectCall(call)`.
 
-## Full VoIP Calls with `arbuz-baileys/calls`
+## Полноценные VoIP-звонки с `arbuz-baileys/calls`
 
-Install the optional VoIP dependencies (and ensure `ffmpeg` is on `PATH` for MP3/MP4 playback):
+Установите необязательные зависимости VoIP (и убедитесь, что `ffmpeg` доступен в `PATH` для воспроизведения MP3/MP4):
 
 ```bash
 npm install baileys-voip node-datachannel
 ```
 
-### Answering Calls & Playing Audio
+### Ответ на звонок и воспроизведение аудио
 
 ```ts
 import { createClient } from 'arbuz-baileys';
@@ -49,7 +49,7 @@ calls.on('incoming', async (offer) => {
 });
 ```
 
-### Placing 1:1, Group Calls & Call Links
+### Исходящие звонки 1:1, групповые звонки и ссылки на звонки
 
 ```ts
 // 1:1 voice call
@@ -64,4 +64,4 @@ const link = await calls.createCallLink('audio');
 console.log(link.url);
 ```
 
-See [`examples/bots/07-voip-responder-bot/index.ts`](../examples/bots/07-voip-responder-bot/index.ts) and [`scripts/live-call.ts`](../scripts/live-call.ts).
+См. [`examples/bots/07-voip-responder-bot/index.ts`](../examples/bots/07-voip-responder-bot/index.ts) и [`scripts/live-call.ts`](../scripts/live-call.ts).

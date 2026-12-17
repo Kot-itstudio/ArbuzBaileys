@@ -1,8 +1,8 @@
-# Groups, Communities & Channels
+# Группы, сообщества и каналы
 
-## Group Management (`arbuz-baileys/groups`)
+## Управление группами (`arbuz-baileys/groups`)
 
-`createGroupManager(client)` wraps Baileys' group methods with TTL metadata caching (automatically invalidated on `group-participants.update` and `groups.update`), JID/phone normalization, and LID-aware admin checks:
+`createGroupManager(client)` оборачивает методы групп Baileys с кэшированием метаданных по TTL (автоматически сбрасывается при `group-participants.update` и `groups.update`), нормализацией JID/номеров телефонов и проверками прав администратора с учётом LID:
 
 ```ts
 import { createGroupManager } from 'arbuz-baileys/groups';
@@ -28,7 +28,7 @@ await groups.setDisappearing(groupJid, 86_400);
 await groups.mentionAll(groupJid, 'Meeting in 10 minutes!', { excludeSelf: true });
 ```
 
-### Group Status & History Sharing (Baileys v7.2.x)
+### Статусы и обмен историей в группах (Baileys v7.2.x)
 
 ```ts
 // Post a status inside a group
@@ -38,9 +38,9 @@ await groups.postStatus(groupJid, { text: 'Weekly summary is out!' });
 await groups.setHistoryShareMode(groupJid, 'all_member_share');
 ```
 
-Call `groups.dispose()` during shutdown to detach cache invalidation listeners.
+Вызывайте `groups.dispose()` при завершении работы, чтобы отписать слушателей сброса кэша.
 
-## Channels / Newsletters (`arbuz-baileys/channels`)
+## Каналы / рассылки (`arbuz-baileys/channels`)
 
 ```ts
 import { createChannelManager } from 'arbuz-baileys/channels';

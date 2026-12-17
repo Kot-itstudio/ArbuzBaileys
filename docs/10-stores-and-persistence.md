@@ -1,10 +1,10 @@
-# Stores & Persistence
+# Хранилища и персистентность
 
-`arbuz-baileys/stores` provides drop-in `MessageStore` and `DirectoryStore` implementations across three backends: in-memory LRU, append-only JSONL file (`FileMessageStore`), and SQLite (`SqliteMessageStore` / `SqliteDirectoryStore`).
+`arbuz-baileys/stores` предоставляет готовые реализации `MessageStore` и `DirectoryStore` для трёх бэкендов: in-memory LRU, файл JSONL с дозаписью (`FileMessageStore`) и SQLite (`SqliteMessageStore` / `SqliteDirectoryStore`).
 
-All persistent stores preserve `Uint8Array` media hashes/keys and protobuf `Long` timestamps identically across restarts.
+Все персистентные хранилища одинаково сохраняют `Uint8Array`-хэши/ключи медиа и protobuf-таймстампы `Long` после перезапуска.
 
-## In-Memory Message Store
+## Хранилище сообщений в памяти
 
 ```ts
 import { bindMessageStore, createMessageStore } from 'arbuz-baileys/stores';
@@ -19,9 +19,9 @@ const latest = messages.latest(jid);
 const page = messages.list(jid, { limit: 20 });
 ```
 
-## JSONL File Message Store
+## Файловое хранилище сообщений JSONL
 
-Appends operations with configurable batching and automatic compaction:
+Дописывает операции с настраиваемой пакетной записью и автоматической компакцией:
 
 ```ts
 import { bindMessageStore, createFileMessageStore } from 'arbuz-baileys/stores';
@@ -40,9 +40,9 @@ bindMessageStore(client, messages);
 await messages.flush();
 ```
 
-## Unified SQLite Bundle (Recommended for Production)
+## Единый SQLite-набор (рекомендуется для продакшена)
 
-Requires `better-sqlite3`. `createSqliteStores()` opens a single WAL-mode SQLite connection and initializes message history, directory/LID lookups, and persistent bot sessions (`SqliteSessionStore` with optional TTL) together—automatically creating missing parent directories:
+Требует `better-sqlite3`. `createSqliteStores()` открывает одно соединение SQLite в режиме WAL и вместе инициализирует историю сообщений, поиск по справочнику/LID и персистентные сессии бота (`SqliteSessionStore` с опциональным TTL), автоматически создавая недостающие родительские каталоги:
 
 ```ts
 import {
@@ -63,11 +63,11 @@ bindDirectoryStore(client, stores.directory);
 const bot = createBot(client, { sessions: stores.sessions });
 ```
 
-You can also instantiate `createSqliteMessageStore`, `createSqliteDirectoryStore`, or `createSqliteSessionStore` individually.
+Также можно создать `createSqliteMessageStore`, `createSqliteDirectoryStore` или `createSqliteSessionStore` по отдельности.
 
-### DirectoryStore Features
+### Возможности DirectoryStore
 
-- Indexes contacts by normalized JID, phone number, and `@lid`.
-- Automatically learns PN ↔ LID mappings from `contacts.upsert`, `chats.upsert`, `lid-mapping.update`, and `messaging-history.set`.
-- `directory.title(jid)` resolves the best display name (`chat.name` → `contact.name` → `notify` → `+phone` → raw user).
-- `directory.searchContacts('alice', { limit: 10 })` searches across names, push names, usernames, and phone digits.
+- Индексирует контакты по нормализованному JID, номеру телефона и `@lid`.
+- Автоматически запоминает сопоставления PN ↔ LID из `contacts.upsert`, `chats.upsert`, `lid-mapping.update` и `messaging-history.set`.
+- `directory.title(jid)` подбирает лучшее отображаемое имя (`chat.name` → `contact.name` → `notify` → `+phone` → raw user).
+- `directory.searchContacts('alice', { limit: 10 })` ищет по именам, push-именам, username и цифрам номера телефона.

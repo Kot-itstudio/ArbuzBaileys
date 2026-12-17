@@ -1,8 +1,8 @@
-# Client Lifecycle & Reconnect
+# Жизненный цикл клиента и переподключение
 
-`createClient()` wraps Baileys' `makeWASocket` with managed authentication, automatic disconnect classification, exponential backoff, per-chat or global send pacing, and safe resource cleanup.
+`createClient()` оборачивает `makeWASocket` из Baileys, добавляя управляемую аутентификацию, автоматическую классификацию отключений, экспоненциальную задержку, ограничение темпа отправки для чата или глобально и безопасное освобождение ресурсов.
 
-## Connection Lifecycle
+## Жизненный цикл подключения
 
 ```mermaid
 stateDiagram-v2
@@ -14,33 +14,33 @@ stateDiagram-v2
     reconnecting --> closed: maxAttempts reached / client.close()
 ```
 
-Wait for the initial connection before performing queries:
+Дождитесь первоначального подключения, прежде чем выполнять запросы:
 
 ```ts
 await client.waitForOpen(60_000);
 console.log(client.status); // 'open'
 ```
 
-## Disconnect Classification & Reconnect Policy
+## Классификация отключений и политика переподключения
 
-`classifyDisconnect(statusCode)` maps Baileys `DisconnectReason` codes to one of four actions:
+`classifyDisconnect(statusCode)` сопоставляет коды `DisconnectReason` из Baileys с одним из четырёх действий:
 
-| Code | Constant | Action | Behavior |
+| Код | Константа | Действие | Поведение |
 | --- | --- | --- | --- |
-| `401` | `loggedOut` | `stop` | Stops by default. If `reconnect.resetOnLoggedOut: true`, wipes auth and emits `client.auth-reset` + QR. |
-| `403` | `forbidden` | `stop` | Account restricted or banned. Stops immediately. |
-| `411` | `multideviceMismatch` | `stop` | Multi-device mismatch. Stops immediately. |
-| `440` | `connectionReplaced` | `stop` | Another client took over the same session. Stops so you don't fight in a loop. |
-| `500` | `badSession` | `reset-auth` | If `resetOnBadSession: true` (default), resets auth and reconnects cleanly. |
-| `515` | `restartRequired` | `restart` | Normal post-pairing restart. Reconnects immediately with `attempt = 0`. |
-| `408` / `428` / other | `timedOut` / `connectionClosed` | `reconnect` | Exponential backoff (`baseDelayMs * 2^attempt` capped at `maxDelayMs`, ±25% jitter). |
+| `401` | `loggedOut` | `stop` | По умолчанию останавливается. Если `reconnect.resetOnLoggedOut: true`, очищает аутентификацию и отправляет `client.auth-reset` + QR. |
+| `403` | `forbidden` | `stop` | Аккаунт ограничен или заблокирован. Немедленно останавливается. |
+| `411` | `multideviceMismatch` | `stop` | Несовпадение мультиустройства. Немедленно останавливается. |
+| `440` | `connectionReplaced` | `stop` | Другой клиент перехватил ту же сессию. Останавливается, чтобы не бороться с ним в цикле. |
+| `500` | `badSession` | `reset-auth` | Если `resetOnBadSession: true` (по умолчанию), сбрасывает аутентификацию и переподключается начисто. |
+| `515` | `restartRequired` | `restart` | Обычная перезагрузка после привязки. Немедленно переподключается с `attempt = 0`. |
+| `408` / `428` / другое | `timedOut` / `connectionClosed` | `reconnect` | Экспоненциальная задержка (`baseDelayMs * 2^attempt` с ограничением `maxDelayMs`, ±25% джиттера). |
 
 > [!WARNING]
-> Leave `resetOnLoggedOut: false` in production unless you intentionally want a logged-out service to wipe credentials and wait for a fresh QR scan.
+> В продакшене оставляйте `resetOnLoggedOut: false`, если вы только намеренно не хотите, чтобы вышедший из системы сервис стирал учётные данные и ждал нового сканирования QR-кода.
 
-## Outbound Rate Limiting (`SendQueue`)
+## Ограничение исходящего трафика (`SendQueue`)
 
-Every call to `client.send()`, `client.sendRaw()`, and `client.sendInteractive()` passes through `SendQueue` to reduce burst-spam flags from WhatsApp servers:
+Каждый вызов `client.send()`, `client.sendRaw()` и `client.sendInteractive()` проходит через `SendQueue`, чтобы снизить риск блокировок за всплески спама со стороны серверов WhatsApp:
 
 ```ts
 const client = await createClient({
@@ -55,13 +55,40 @@ const client = await createClient({
 });
 ```
 
-- **`scope: 'global'`**: enforces `minGapMs` across all chats sequentially.
-- **`scope: 'per-chat'`**: runs independent lanes per recipient JID so a busy group doesn't stall private chats, while still tracking the global `perMinute` window.
-- Calling `client.close()` automatically clears pending queued tasks so shutdown doesn't hang.
+- **`scope: 'global'`**: последовательно соблюдает `minGapMs` для всех чатов.
+- **`scope: 'per-chat'`**: запускает независимые очереди для каждого JID получателя, чтобы занятая группа не тормозила личные чаты, при этом по-прежнему учитывается глобальное окно `perMinute`.
+- Вызов `client.close()` автоматически очищает ожидающие задачи в очереди, чтобы завершение работы не зависало.
 
-## Presence, Waiting & Broadcast Helpers
+## Антибан: имитация набора текста (`antiBan`)
 
-### Typing & Recording Indicators
+| Поле | По умолчанию | Значение |
+| --- | --- | --- |
+| `typingSimulation` | `false` | показывать `composing` → пауза → сообщение → `paused` |
+| `typingBaseMs` | `800` | базовая пауза перед отправкой текста |
+| `typingPerCharMs` | `35` | добавка за каждый символ |
+| `typingMaxMs` | `5000` | максимальная пауза |
+
+При `typingSimulation: true` клиент перед отправкой текста (`client.send()`, `client.reply()`) показывает в чате «печатает…», выжидает задержку, зависящую от длины текста (с разбросом ±15%), и после отправки снимает статус. Для медиа без текста, правок, реакций, удалений, рассылок и статусов имитация не применяется. По умолчанию выключена, чтобы не менять задержки существующих интеграций.
+
+```ts
+const client = await createClient({
+  authDir: './auth/example',
+  antiBan: { typingSimulation: true },
+  sendQueue: { scope: 'per-chat', perMinute: 12, minGapMs: 2000, jitterMs: 1200 },
+  socketConfig: {
+    markOnlineOnConnect: false,
+    syncFullHistory: false,
+    emitOwnEvents: false,
+    shouldIgnoreJid: (jid) => jid === 'status@broadcast',
+  },
+});
+```
+
+Имитация набора не заменяет `withTyping()`: он нужен, когда ответ готовится долго (запрос к ИИ, синтез речи) и нужно удерживать статус «печатает…» всё это время.
+
+## Вспомогательные методы: присутствие, ожидание и рассылка
+
+### Индикаторы набора текста и записи
 
 ```ts
 await client.withTyping(jid, async () => {
@@ -75,9 +102,9 @@ await client.withRecording(jid, async () => {
 });
 ```
 
-`withTyping` / `withRecording` automatically refreshes presence every 10 seconds while your callback runs and always sends `paused` in `finally`.
+`withTyping` / `withRecording` автоматически обновляют статус присутствия каждые 10 секунд, пока выполняется ваш колбэк, и всегда отправляют `paused` в блоке `finally`.
 
-### Awaiting the Next Reply (`waitForMessage`)
+### Ожидание следующего ответа (`waitForMessage`)
 
 ```ts
 await client.send(jid, { text: 'Reply with YES to confirm.' });
@@ -87,7 +114,7 @@ const reply = await client.waitForMessage(jid, {
 });
 ```
 
-### Safe Multi-Recipient Broadcast
+### Безопасная рассылка нескольким получателям
 
 ```ts
 const results = await client.broadcast(
@@ -99,13 +126,13 @@ const results = await client.broadcast(
 );
 ```
 
-## Accessing the Underlying `WASocket`
+## Доступ к базовому `WASocket`
 
-`client.socket` always returns the active `WASocket` instance. Because reconnects replace the underlying socket, **never cache `client.socket` in a long-lived variable** — always read `client.socket` at call time.
+`client.socket` всегда возвращает активный экземпляр `WASocket`. Поскольку при переподключении базовый сокет заменяется, **никогда не сохраняйте `client.socket` в долгоживущую переменную** — всегда обращайтесь к `client.socket` в момент вызова.
 
-## Graceful Shutdown
+## Корректное завершение работы
 
-Always close the client on `SIGINT`/`SIGTERM` so pending timers, sockets, and SQLite handles close cleanly:
+Всегда закрывайте клиент по `SIGINT`/`SIGTERM`, чтобы ожидающие таймеры, сокеты и дескрипторы SQLite закрывались корректно:
 
 ```ts
 process.on('SIGINT', () => {
