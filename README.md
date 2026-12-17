@@ -1,181 +1,132 @@
 # ArbuzBaileys
 
-Независимый форк [WhiskeySockets/Baileys](https://github.com/WhiskeySockets/Baileys) (v7.0.0-rc14) с типизированным слоем для Node.js: устойчивый клиент, билдеры сообщений, хранилища, входящие медиа, звонки и экспериментальные групповые звонки.
+An independent, batteries-included TypeScript fork of [WhiskeySockets/Baileys](https://github.com/WhiskeySockets/Baileys) (**v7.2.3**), engineered for building reliable WhatsApp bots and automation services in Node.js.
 
-Исходники Baileys лежат внутри проекта (`src/` и `WAProto/`), а не в `node_modules`. Пакет не зависит от `@whiskeysockets/baileys` из npm и при этом сохраняет API Baileys: `makeWASocket`, `useMultiFileAuthState`, `proto`, `DisconnectReason` и остальное реэкспортируются из корня `arbuz-baileys`. Всё, что не покрыто нашим слоем, доступно через `client.socket`, а старый код Baileys можно переносить постепенно.
+`arbuz-baileys` keeps 100% compatibility with the Baileys API (`makeWASocket`, `useMultiFileAuthState`, `useSqliteAuthState`, `proto`, `DisconnectReason`, `WASocket`) while adding a resilient client lifecycle, per-chat rate-limited queues, SQLite and JSONL stores, a built-in Sticker Studio (EXIF + animated + sound stickers), high-level Group/Channel/Business managers, an optional Bot Router with FSM sessions, and official `baileys-voip` call integration.
 
-## Возможности
+## Why ArbuzBaileys vs Raw Baileys
 
-| Возможность                               | Android | iPhone | Web | Комментарий                                  |
-| ----------------------------------------- | ------- | ------ | --- | -------------------------------------------- |
-| Текст, ответы, упоминания                 | ✅      | ✅     | ✅  | обычные сообщения Baileys                    |
-| Медиа: image/video/audio/document/sticker | ✅      | ✅     | ✅  | билдеры + `send`                             |
-| Опросы, реакции, disappearing             | ✅      | ✅     | ✅  | стандартные сообщения                        |
-| View-once                                 | ✅      | ✅     | ✅  | медиа и произвольный proto                   |
-| Кнопки `quick_reply`                      | ✅      | —      | —   | `sendInteractive`                            |
-| Список `single_select`                    | ✅      | —      | —   | `buildListMenu` / `buildSingleSelect`        |
-| Карусель                                  | ✅      | —      | —   | до 10 карточек, до 3 кнопок                  |
-| Rich menu                                 | ✅      | —      | —   | `buildRichMenu`                              |
-| HTML UI                                   | ✅      | —      | —   | `buildHtml`                                  |
-| Входящие звонки + автоотклонение          | ✅      | ✅     | ✅  | событие `call`                               |
-| Исходящий 1:1 звонок                      | ✅      | —      | —   | отдельный WASM-стек, `npm run call`          |
-| Групповой звонок                          | ⚠️      | —      | —   | экспериментально, live-проверка не завершена |
+| Capability | Raw Baileys | ArbuzBaileys (`arbuz-baileys`) |
+| --- | --- | --- |
+| Core protocol & security | `v7.2.3` (`baileys-core`, `protococktail`) | Synced `v7.2.3` + re-exported root API |
+| Connection lifecycle | Manual `connection.update` reconnect loop | `createClient()` with exponential backoff, jitter, socket cleanup, `waitForOpen()` |
+| Auth backends | Manual setup | Pluggable `authDir`, `sqlitePath`, or custom `AuthenticationState` |
+| Outbound rate limiting | None | `SendQueue` (`global` or `per-chat` pacing + cancellation on `close()`) |
+| Bot DX & routing | DIY `messages.upsert` switch | `createBot()` router, middleware, guards, deduplication, `ctx.ask()`, FSM sessions |
+| Stickers & EXIF | Raw WebP buffer only | Built-in `Sticker` studio (`full`/`crop`/`circle`/`rounded`), pure-TS EXIF, `stealSticker()`, sound stickers |
+| Interactive & rich UI | Manual proto & `<biz>` nodes | Typed builders (`quick_reply`, `cta_copy`, `cta_call`, `single_select`, `carousel`) + fallback helper + `getInteractiveResponse()` |
+| Stores & LID/PN | DIY | `MessageStore`, `FileMessageStore` (JSONL), `SqliteMessageStore`, `DirectoryStore`, `resolveJid()` |
+| Calls (VoIP) | Separate setup | Optional `createVoipManager()` bridge powered by `baileys-voip` |
 
-## Требования
+## Architecture
 
-- Node.js `^22.12.0`, `^24.0.0` или `>=26.0.0`.
-- npm 10+.
-- `ffmpeg` для live-скриптов с аудио/видео.
+```mermaid
+flowchart TB
+    App["Your Bot / Service"] --> Bot["arbuz-baileys/bot (Router, Middleware, Guards, FSM)"]
+    App --> Managers["Managers: groups / channels / business / stickers / calls"]
+    App --> Builders["Message Builders & Incoming Parsers"]
+    Bot --> Client["createClient (Lifecycle, Backoff, SendQueue, Presence, waitForMessage)"]
+    Managers --> Client
+    Builders --> Client
+    Client --> Core["Baileys v7.2.3 Core (Socket, Signal, LID Mapping, SQLite/File Auth)"]
+    Core --> Native["baileys-core (Rust/WASM) + protococktail + libsignal"]
+```
 
-## Установка
+## Modular Feature Imports
 
-### Как npm-пакет
+Import everything from `'arbuz-baileys'`, or pick only the feature modules you need:
 
-```powershell
+- `arbuz-baileys` — full bundle (Baileys `v7.2.3` + client + all feature modules)
+- `arbuz-baileys/stickers` — `Sticker`, `StickerTypes`, `createSticker`, `stealSticker`, `injectStickerExif`, `readStickerExif`
+- `arbuz-baileys/bot` — `createBot`, `onlyGroup`, `onlyPrivate`, `onlyAdmin`, `onlyBotAdmin`, `onlyOwner`, `cooldown`, session stores
+- `arbuz-baileys/stores` — `createMessageStore`, `createFileMessageStore`, `createSqliteMessageStore`, `createDirectoryStore`, `createSqliteDirectoryStore`
+- `arbuz-baileys/messages` — text, media, album, interactive, rich, location, contact, event, and incoming parsers
+- `arbuz-baileys/groups` — `createGroupManager` (cached metadata, moderation, `mentionAll`, group status, group history)
+- `arbuz-baileys/channels` — `createChannelManager` (Newsletter creation, posts, reactions, metadata)
+- `arbuz-baileys/business` — `createBusinessManager` (catalog, products, labels, Business agents & chat assignment)
+- `arbuz-baileys/calls` — `createVoipManager` (optional `baileys-voip` bridge for 1:1, group calls, call links)
+
+## Requirements
+
+- **Node.js**: `^22.12.0`, `^24.0.0`, or `>=26.0.0`
+- **Optional peer dependencies** (install only what you use):
+  - `better-sqlite3` — for `sqlitePath` auth and SQLite stores
+  - `sharp` (and/or `ffmpeg` on `PATH`) — for image/video/animated sticker conversion
+  - `baileys-voip` + `node-datachannel` — for voice/video calls
+
+## Installation
+
+```bash
 npm install arbuz-baileys
 ```
 
-Пакет уже содержит собранный `dist` и `WAProto`; сторонний `@whiskeysockets/baileys` не требуется.
+With optional features:
 
-### Разработка в репозитории
+```bash
+# Production SQLite auth & stores + Sticker Studio
+npm install arbuz-baileys better-sqlite3 sharp
 
-```powershell
-npm install
-npm run patch
+# With VoIP calls
+npm install arbuz-baileys baileys-voip node-datachannel
 ```
 
-`npm run patch` применяет патч из `patches/` к `@paiavaliable/baileys-caller` (нужен только для dev-скриптов звонков, в публикуемый пакет не входит). `npm run call` и `npm run groupcall` сами запускают `patch` и `build` перед работой.
-
-## Быстрый старт
+## 60-Second Quick Start
 
 ```ts
-import { createClient, createLogger, buildText } from 'arbuz-baileys';
+import { createClient, createBot, createLogger } from 'arbuz-baileys';
 
 const client = await createClient({
-  authDir: './auth/example',
-  onQr: (qr) => console.log('QR:', qr),
+  sqlitePath: './data/session.sqlite', // or authDir: './auth/bot'
+  onQr: (qr) => console.log('Scan QR:', qr),
   socketConfig: { logger: createLogger({ level: 'warn' }) },
 });
 
-client.on('client.status', async (event) => {
-  if (event.status !== 'open') return;
-  const me = client.socket.user?.id;
-  if (me) await client.send(me, buildText('Привет из ArbuzBaileys'));
+const bot = createBot(client);
+
+bot.command('ping', async (ctx) => {
+  await ctx.reply('pong!');
+});
+
+bot.command('ask', async (ctx) => {
+  const answer = await ctx.ask('What is your name?');
+  await ctx.reply(`Hello, ${answer.message?.conversation ?? 'friend'}!`);
 });
 ```
 
-Запуск примера из репозитория:
+## Feature Support Matrix
 
-```powershell
-npm run example -- examples/01-client.ts
-```
+| Feature | Android | iPhone | Web | Notes |
+| --- | --- | --- | --- | --- |
+| Text, replies, mentions, link previews | ✅ | ✅ | ✅ | Standard messages + `buildContextInfo` |
+| Edit, delete, pin, forward, reactions, polls | ✅ | ✅ | ✅ | Includes `getPollVotes()` aggregation |
+| Image, video, PTV, audio/PTT, document, albums | ✅ | ✅ | ✅ | Includes `v7.2.2` group album fixes |
+| Stickers, EXIF packs, animated & sound stickers | ✅ | ✅ | ✅ | Built-in `arbuz-baileys/stickers` + `v7.2.2` sound stickers |
+| View-once (images, videos, voice notes) | ✅ | ✅ | ✅ | Outbound & `downloadIncomingMedia()` |
+| Interactive (`quick_reply`, `single_select`, `carousel`, `cta_copy`) | ✅ | ⚠️ | ⚠️ | Use `sendInteractiveWithFallback()` for non-Android clients |
+| Group status & group history sharing | ✅ | ✅ | ✅ | Synced from Baileys `v7.2.x` |
+| Channels (Newsletters) & Business chat assignments | ✅ | ✅ | ✅ | Synced from Baileys `v7.2.2` |
+| 1:1 & Group VoIP calls, call links | ✅ | ✅ | ✅ | Via `baileys-voip` (`arbuz-baileys/calls`) |
 
-## Документация
+## Example Bots
 
-Полный набор — в [docs/README.md](docs/README.md).
+Seven runnable, production-patterned bots live in [`examples/bots/`](examples/bots/README.md):
 
-Основные разделы:
+- `npm run bot:command` — Command router, middleware, cooldowns, owner guard, `ctx.ask()`, polls
+- `npm run bot:menu` — Interactive shop/support FSM with buttons, lists, carousels, and `--fallback` mode
+- `npm run bot:group` — Group moderator (welcome/bye, anti-invite, `/kick`, `/promote`, `/tagall`, `/status`, LID/PN resolution)
+- `npm run bot:sticker` — Sticker Studio (crop/circle/rounded, `/steal` EXIF, `/exif`, sound stickers, albums, view-once save)
+- `npm run bot:sqlite` — SQLite auth + auto-migration from `authDir` + `SqliteMessageStore` & `SqliteDirectoryStore`
+- `npm run bot:channel` — Channels/Newsletters + Business catalog, agents, and chat assignments
+- `npm run bot:voip` — VoIP call auto-responder / player / group calls via `baileys-voip`
 
-- [Установка и авторизация](docs/01-install.md)
-- [Клиент и reconnect](docs/02-client.md)
-- [Текст](docs/03-text.md)
-- [Медиа](docs/04-media.md)
-- [Опросы, реакции, view-once](docs/05-extras.md)
-- [Кнопки, списки, карусели](docs/06-interactive.md)
-- [Rich menu и HTML](docs/07-rich.md)
-- [Входящие и медиа](docs/08-incoming.md)
-- [Хранилища](docs/09-stores.md)
-- [Звонки](docs/10-calls.md)
-- [Групповые звонки](docs/11-group-calls.md)
-- [Скрипты](docs/12-scripts.md)
-- [Перенос с Baileys](docs/13-migration.md)
-- [Ошибки](docs/14-troubleshooting.md)
+## Documentation
 
-## Примеры
+Full documentation is in [`docs/README.md`](docs/README.md).
 
-В [examples/](examples/README.md) лежат запускаемые файлы:
+## Security
 
-| Файл                | Что показывает                          |
-| ------------------- | --------------------------------------- |
-| `01-client.ts`      | клиент, QR, статусы, reconnect          |
-| `02-text.ts`        | текст, ответ, упоминания, ссылка        |
-| `03-media.ts`       | image/video/audio/document/sticker      |
-| `04-interactive.ts` | кнопки, список, CTA, карусель           |
-| `05-rich.ts`        | rich menu и HTML                        |
-| `06-extras.ts`      | опрос, реакция, view-once, disappearing |
-| `07-incoming.ts`    | входящие и скачивание медиа             |
-| `08-stores.ts`      | файловый store и directory              |
-| `09-calls.ts`       | автоотклонение звонков                  |
-| `10-group-call.ts`  | экспериментальный групповой звонок      |
+Never commit `auth/`, `data/`, `*.sqlite`, or `.env` files. `.gitignore` already excludes them, and `createLogger()` redacts Signal keys, `creds`, `noiseKey`, `advSecretKey`, and `routingInfo`.
 
-Запуск:
+## License
 
-```powershell
-npm run example -- examples/02-text.ts
-```
-
-## Структура
-
-```text
-src/
-  Defaults/, Signal/, Socket/, Types/, Utils/, WABinary/, WAM/, WAUSync/
-               форк Baileys 7.0.0-rc14 (исходники из upstream)
-  baileys.ts   публичный API самого Baileys (реэкспорт upstream)
-  client/      createClient, reconnect, очередь, logger, envelope
-  messages/    текст, медиа, extras, interactive, rich, incoming
-  store/       message store, file store, directory
-  index.ts     публичный API пакета: Baileys + наш слой
-WAProto/       сгенерированный proto Baileys (реэкспортируется из src)
-packages/
-  baileys-compat/  локальный shim с именем @whiskeysockets/baileys для dev-скриптов
-examples/      запускаемые примеры
-docs/          документация на русском
-scripts/       live-проверки на реальном аккаунте
-tests/         vitest
-patches/       патчи WASM-пакета звонков (только dev)
-.github/       CI workflow
-CHANGELOG.md   история версий
-```
-
-`packages/baileys-compat` — не отдельная зависимость из npm, а локальный workspace-пакет с именем `@whiskeysockets/baileys`, который переэкспортирует собранный форк (`dist/baileys.js`). Он нужен только для `@paiavaliable/baileys-caller`, который в рантайме ищет именно этот импорт. В `node_modules/@whiskeysockets/baileys` лежит ссылка на него, а не сторонний пакет. `npm run call` и `npm run groupcall` сами применяют патч и собирают проект; при прямом запуске `npx tsx` или `examples/10-group-call.ts` сначала нужны `npm run patch` и `npm run build`.
-
-## Скрипты
-
-```powershell
-npm run smoke       # живая проверка UI и медиа
-npm run group       # команды в группе
-npm run call        # исходящий 1:1 звонок
-npm run groupcall   # экспериментальный групповой звонок
-npm run patch       # применить патч к @paiavaliable/baileys-caller
-npm run typecheck
-npm run lint
-npm test
-npm run build
-npm run test:coverage
-npm run check       # typecheck + lint + test + build
-```
-
-Подробности — [docs/12-scripts.md](docs/12-scripts.md).
-
-## Групповые звонки: честный статус
-
-Групповой звонок реализован через `startVoipGroupCall` из WhatsApp Web WASM. Старт доходит до формирования offer'а и отправки на `<callId>@call`, но полный сценарий «звонок → слышно звук → вход второго участника» на живых устройствах пока не подтверждён. Вход в чужой звонок (`joinGroupCall`) реализован, но требует реального входящего group-offer'а для проверки.
-
-Не считай это production-функцией. Подробности, ограничения и диагностика — [docs/11-group-calls.md](docs/11-group-calls.md).
-
-## Безопасность
-
-Не логируй `auth/`, ключи и `.env`. В `.gitignore` уже включены:
-
-```text
-auth/
-data/
-.env
-*.log
-```
-
-`createLogger()` редактирует поля creds, keys, noiseKey, advSecretKey и другие секреты.
-
-## Лицензия
-
-MIT. См. `LICENSE`, `LICENSE-BAILEYS` (лицензия upstream Baileys) и `NOTICE` (атрибуция форка и список локальных изменений upstream-файлов).
+MIT. See [LICENSE](LICENSE), [LICENSE-BAILEYS](LICENSE-BAILEYS), and [NOTICE](NOTICE).

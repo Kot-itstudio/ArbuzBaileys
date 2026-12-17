@@ -1,48 +1,20 @@
-# Примеры
+# Examples
 
-Все примеры запускаются через `tsx` из корня проекта:
+`examples/` contains two tracks:
 
-```powershell
+1. **[Full Example Bots](bots/README.md)** (`examples/bots/`): complete, stateful bots ready to customize (`npm run bot:command`, `npm run bot:menu`, `npm run bot:group`, `npm run bot:sticker`, `npm run bot:sqlite`, `npm run bot:channel`, `npm run bot:voip`).
+2. **Atomic Recipes** (`examples/01-client.ts` .. `examples/10-group-call.ts`): minimal one-file snippets demonstrating individual primitives.
+
+## Quick Start
+
+```bash
+# Run a full command bot
+npm run bot:command
+
+# Or run an atomic recipe
 npm run example -- examples/01-client.ts
 ```
 
-Или напрямую:
+## Environment Variables
 
-```powershell
-npx tsx examples/02-text.ts
-```
-
-## Переменные окружения
-
-| Переменная       | Назначение                               | По умолчанию                 |
-| ---------------- | ---------------------------------------- | ---------------------------- |
-| `WA_AUTH_DIR`    | каталог auth-состояния                   | `./auth/example`             |
-| `WA_TO`          | получатель: JID или номер                | собственный JID после логина |
-| `WA_GROUP`       | группа для звонка: JID или invite-ссылка | —                            |
-| `WA_CALLER_AUTH` | отдельное устройство для звонков         | `./auth/caller`              |
-| `WA_AUDIO`       | аудио для звонка                         | `silence`                    |
-
-## Список
-
-| Файл                | Что показывает                                                |
-| ------------------- | ------------------------------------------------------------- |
-| `01-client.ts`      | создание клиента, QR, статусы, reconnect, корректное закрытие |
-| `02-text.ts`        | текст, ответ, упоминание, превью ссылки                       |
-| `03-media.ts`       | изображение, видео, аудио, документ, стикер                   |
-| `04-interactive.ts` | быстрые ответы, список, CTA-ссылка, карусель                  |
-| `05-rich.ts`        | rich menu и HTML-сообщение                                    |
-| `06-extras.ts`      | опрос, реакция, view-once, исчезающие сообщения               |
-| `07-incoming.ts`    | входящие сообщения, медиа, скачивание                         |
-| `08-stores.ts`      | файловый store и directory store                              |
-| `09-calls.ts`       | автоотклонение входящих звонков                               |
-| `10-group-call.ts`  | экспериментальный групповой звонок                            |
-
-## Порядок запуска
-
-1. `01-client.ts` — привяжи устройство и убедись, что статус `open`.
-2. `02-text.ts` и `03-media.ts` — базовая отправка.
-3. `04-interactive.ts` и `05-rich.ts` — проверь рендер на Android.
-4. `06-extras.ts` — опросы, реакции и view-once.
-5. `07-incoming.ts` и `08-stores.ts` — приём и хранение.
-6. `09-calls.ts` — звонки.
-7. `10-group-call.ts` — только после отдельного caller-auth.
+See `examples/.env.example` for all supported options (`WA_AUTH_DIR`, `WA_DB_PATH`, `WA_PAIR_NUMBER`, `WA_OWNERS`, `WA_TO`, `WA_GROUP`, `WA_AUDIO`, `WA_DEMO_LINK`).

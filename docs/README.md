@@ -1,36 +1,27 @@
-# Документация ArbuzBaileys
+# ArbuzBaileys Documentation
 
-Этот набор документов описывает все публичные способы библиотеки. `arbuz-baileys` — независимый форк Baileys v7.0.0-rc14: API Baileys сохранён и реэкспортируется вместе с нашим слоем. Для каждого способа есть рабочий пример в `../examples`.
+Welcome to the engineering documentation for `arbuz-baileys` (built on **Baileys v7.2.3**).
 
-## Содержание
+## Guides
 
-| Документ                                       | О чём                                            |
-| ---------------------------------------------- | ------------------------------------------------ |
-| [01-install.md](01-install.md)                 | установка, требования, первая авторизация        |
-| [02-client.md](02-client.md)                   | клиент, reconnect, очередь, события              |
-| [03-text.md](03-text.md)                       | текст, ответы, упоминания, превью ссылок         |
-| [04-media.md](04-media.md)                     | изображения, видео, аудио, документы, стикеры    |
-| [05-extras.md](05-extras.md)                   | опросы, реакции, view-once, исчезающие сообщения |
-| [06-interactive.md](06-interactive.md)         | кнопки, списки, CTA, карусели                    |
-| [07-rich.md](07-rich.md)                       | rich menu и HTML-сообщения                       |
-| [08-incoming.md](08-incoming.md)               | разбор входящих, медиа, скачивание               |
-| [09-stores.md](09-stores.md)                   | message store, файловый store, контакты и чаты   |
-| [10-calls.md](10-calls.md)                     | входящие звонки и автоотклонение                 |
-| [11-group-calls.md](11-group-calls.md)         | экспериментальные групповые звонки               |
-| [12-scripts.md](12-scripts.md)                 | live-скрипты и команды npm                       |
-| [13-migration.md](13-migration.md)             | перенос кода с Baileys                           |
-| [14-troubleshooting.md](14-troubleshooting.md) | типовые ошибки                                   |
+| Guide | Topics Covered |
+| --- | --- |
+| [01-getting-started.md](01-getting-started.md) | Installation, optional peer dependencies, QR vs Pairing Code, Multi-file vs SQLite auth & migration |
+| [02-client-and-lifecycle.md](02-client-and-lifecycle.md) | `createClient()`, disconnect classification, backoff, `SendQueue`, `withTyping()`, `waitForMessage()`, `broadcast()` |
+| [03-messaging-and-builders.md](03-messaging-and-builders.md) | Text, replies, mentions, link previews, polls & vote aggregation, reactions, edit/delete/pin, locations, contacts, events |
+| [04-media-and-albums.md](04-media-and-albums.md) | Images, videos, PTV video notes, PTT voice notes, documents, albums, view-once |
+| [05-stickers-and-exif.md](05-stickers-and-exif.md) | Built-in Sticker Studio (`arbuz-baileys/stickers`), crop modes, pure-TS EXIF metadata, animated & sound stickers, `stealSticker()` |
+| [06-interactive-and-rich-ui.md](06-interactive-and-rich-ui.md) | Quick replies, lists, carousels, CTA copy/call/URL, `<biz>` nodes, fallback strategy, `getInteractiveResponse()`, Rich/HTML UI |
+| [07-incoming-and-jid-resolution.md](07-incoming-and-jid-resolution.md) | `messages.upsert`, `unwrapMessage()`, streaming media downloads, LID vs PN addressing & `resolveJid()` |
+| [08-groups-and-channels.md](08-groups-and-channels.md) | `GroupManager`, moderation, `mentionAll()`, group status & history, Channels / Newsletters |
+| [09-business-features.md](09-business-features.md) | Business profiles, catalogs, products, labels, agents & chat assignments (`agent.update`, `chat-assignment.update`) |
+| [10-stores-and-persistence.md](10-stores-and-persistence.md) | `MessageStore`, JSONL `FileMessageStore`, `SqliteMessageStore`, `DirectoryStore`, `SqliteDirectoryStore` |
+| [11-building-bots.md](11-building-bots.md) | `createBot()` router, middleware pipeline, guards, cooldowns, FSM sessions, `ctx.ask()` |
+| [12-voip-and-calls.md](12-voip-and-calls.md) | Call auto-rejection, `baileys-voip` integration (`arbuz-baileys/calls`), 1:1 & group calls, call links |
+| [13-production-and-security.md](13-production-and-security.md) | Auth backups, proxies (`agent`/`fetchAgent`), log redaction, anti-ban pacing, Docker/PM2 shutdown |
+| [14-migration-from-baileys.md](14-migration-from-baileys.md) | Migrating from `@whiskeysockets/baileys` v6/v7 and `wa-sticker-formatter` |
+| [15-troubleshooting.md](15-troubleshooting.md) | Error codes (`401`, `403`, `405`, `411`, `428`, `500`, `515`), Noise failures, `Bad MAC`, `ffmpeg`/SQLite issues |
 
-## Главное правило
+## API Reference
 
-Публичный API находится в `src/index.ts`. Всё, что импортируется оттуда, считается стабильным. Скрипты в `scripts/` и примеры в `examples/` — прикладные, их можно менять под свой проект.
-
-В документации импорт показан как `arbuz-baileys` (имя пакета). Файлы в `examples/` импортируют `../src/index.js`, потому что запускаются прямо из репозитория.
-
-## Статусы
-
-- ✅ — проверено в живом WhatsApp.
-- ⚠️ — работает ограниченно или зависит от клиента.
-- — — не поддерживается.
-
-Актуальная матрица находится в корневом `README.md`.
+Run `npm run build:docs` to generate Markdown API documentation from TypeScript sources into `docs/api/`.
