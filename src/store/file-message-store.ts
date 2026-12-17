@@ -1,6 +1,7 @@
 import { appendFile, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import type { WAMessage } from '../baileys.js';
+import { decodeStoreJson, encodeStoreJson } from './codec.js';
 import { createMessageStore } from './message-store.js';
 import type { MessageStore, MessageStoreOptions } from './message-store.js';
 
@@ -34,45 +35,18 @@ const DEFAULT_WRITE_DELAY_MS = 10;
 const DEFAULT_COMPACT_AFTER = 2000;
 
 function encodeOperation(operation: FileOperation): string {
-  return JSON.stringify(operation, (_key, value: unknown) => {
-    if (!value || typeof value !== 'object') return value;
-    const candidate = value as {
-      type?: unknown;
-      data?: unknown;
-      toNumber?: unknown;
-    };
-    if (candidate.type === 'Buffer' && Array.isArray(candidate.data)) {
-      return { $bytes: Buffer.from(candidate.data as number[]).toString('base64') };
-    }
-    if (typeof candidate.toNumber === 'function') {
-      return { $long: String(value) };
-    }
-    return value;
-  });
+  return encodeStoreJson(operation);
 }
 
 function decodeOperation(line: string): FileOperation | undefined {
-  try {
-    const parsed = JSON.parse(line, (_key, value: unknown) => {
-      if (!value || typeof value !== 'object') return value;
-      const tagged = value as { $bytes?: unknown; $long?: unknown };
-      if (typeof tagged.$bytes === 'string') return Buffer.from(tagged.$bytes, 'base64');
-      if (typeof tagged.$long === 'string') {
-        const numeric = Number(tagged.$long);
-        return Number.isSafeInteger(numeric) ? numeric : tagged.$long;
-      }
-      return value;
-    }) as FileOperation;
-    if (parsed.op === 'set' && parsed.message?.key?.remoteJid && parsed.message.key.id)
-      return parsed;
-    if (parsed.op === 'delete' && typeof parsed.jid === 'string' && typeof parsed.id === 'string') {
-      return parsed;
-    }
-    if (parsed.op === 'clear' && (parsed.jid === undefined || typeof parsed.jid === 'string')) {
-      return parsed;
-    }
-  } catch {
-    return undefined;
+  const parsed = decodeStoreJson<FileOperation>(line);
+  if (!parsed || typeof parsed !== 'object') return undefined;
+  if (parsed.op === 'set' && parsed.message?.key?.remoteJid && parsed.message.key.id) return parsed;
+  if (parsed.op === 'delete' && typeof parsed.jid === 'string' && typeof parsed.id === 'string') {
+    return parsed;
+  }
+  if (parsed.op === 'clear' && (parsed.jid === undefined || typeof parsed.jid === 'string')) {
+    return parsed;
   }
   return undefined;
 }
