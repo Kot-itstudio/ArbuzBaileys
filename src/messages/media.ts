@@ -1,8 +1,18 @@
-import type { AnyMessageContent, proto, WAMediaUpload } from '../baileys.js';
+import type {
+  AnyMessageContent,
+  proto,
+  WAMediaUpload,
+  WAMessage,
+  WAMessageKey,
+} from '../baileys.js';
+import { buildContextInfo } from './text.js';
 
 export interface MediaOptions {
   mentions?: string[];
   contextInfo?: proto.IContextInfo;
+  quoted?: WAMessage;
+  userJid?: string;
+  chatJid?: string;
   width?: number;
   height?: number;
 }
@@ -17,6 +27,7 @@ export interface VideoOptions extends MediaOptions {
   caption?: string;
   gifPlayback?: boolean;
   ptv?: boolean;
+  seconds?: number;
   jpegThumbnail?: string;
   viewOnce?: boolean;
 }
@@ -25,18 +36,30 @@ export interface AudioOptions {
   ptt?: boolean;
   seconds?: number;
   mimetype?: string;
+  viewOnce?: boolean;
 }
 
 export interface StickerOptions {
   isAnimated?: boolean;
   width?: number;
   height?: number;
+  sound?: WAMediaUpload;
 }
 
 export interface DocumentOptions extends MediaOptions {
   mimetype: string;
   fileName?: string;
   caption?: string;
+}
+
+export interface AlbumConfig {
+  expectedImageCount?: number;
+  expectedVideoCount?: number;
+  mentions?: string[];
+  quoted?: WAMessage;
+  userJid?: string;
+  chatJid?: string;
+  contextInfo?: proto.IContextInfo;
 }
 
 function assertSource(source: WAMediaUpload, kind: string): void {
@@ -56,13 +79,6 @@ function assertDimension(value: number | undefined, label: string): void {
   }
 }
 
-function contextFor(opts: MediaOptions): proto.IContextInfo | undefined {
-  if (!opts.mentions?.length && !opts.contextInfo) return undefined;
-  const contextInfo: proto.IContextInfo = { ...opts.contextInfo };
-  if (opts.mentions?.length) contextInfo.mentionedJid = opts.mentions;
-  return contextInfo;
-}
-
 export function buildImage(image: WAMediaUpload, opts: ImageOptions = {}): AnyMessageContent {
   assertSource(image, 'image');
   assertDimension(opts.width, 'image width');
@@ -73,7 +89,7 @@ export function buildImage(image: WAMediaUpload, opts: ImageOptions = {}): AnyMe
   if (opts.jpegThumbnail !== undefined) content.jpegThumbnail = opts.jpegThumbnail;
   if (opts.width !== undefined) content.width = opts.width;
   if (opts.height !== undefined) content.height = opts.height;
-  const contextInfo = contextFor(opts);
+  const contextInfo = buildContextInfo(opts);
   if (contextInfo) content.contextInfo = contextInfo;
   if (opts.viewOnce) content.viewOnce = true;
   return content as AnyMessageContent;
@@ -88,10 +104,11 @@ export function buildVideo(video: WAMediaUpload, opts: VideoOptions = {}): AnyMe
   if (opts.caption !== undefined) content.caption = opts.caption;
   if (opts.gifPlayback) content.gifPlayback = true;
   if (opts.ptv) content.ptv = true;
+  if (opts.seconds !== undefined) content.seconds = opts.seconds;
   if (opts.jpegThumbnail !== undefined) content.jpegThumbnail = opts.jpegThumbnail;
   if (opts.width !== undefined) content.width = opts.width;
   if (opts.height !== undefined) content.height = opts.height;
-  const contextInfo = contextFor(opts);
+  const contextInfo = buildContextInfo(opts);
   if (contextInfo) content.contextInfo = contextInfo;
   if (opts.viewOnce) content.viewOnce = true;
   return content as AnyMessageContent;
@@ -110,6 +127,7 @@ export function buildAudio(audio: WAMediaUpload, opts: AudioOptions = {}): AnyMe
     if (opts.mimetype.trim() === '') throw new Error('audio mimetype is empty');
     content.mimetype = opts.mimetype;
   }
+  if (opts.viewOnce) content.viewOnce = true;
   return content as AnyMessageContent;
 }
 
@@ -117,11 +135,15 @@ export function buildSticker(sticker: WAMediaUpload, opts: StickerOptions = {}):
   assertSource(sticker, 'sticker');
   assertDimension(opts.width, 'sticker width');
   assertDimension(opts.height, 'sticker height');
+  if (opts.sound !== undefined) {
+    assertSource(opts.sound, 'sticker sound');
+  }
 
   const content: Record<string, unknown> = { sticker };
   if (opts.isAnimated) content.isAnimated = true;
   if (opts.width !== undefined) content.width = opts.width;
   if (opts.height !== undefined) content.height = opts.height;
+  if (opts.sound !== undefined) content.sound = opts.sound;
   return content as AnyMessageContent;
 }
 
@@ -134,7 +156,35 @@ export function buildDocument(document: WAMediaUpload, opts: DocumentOptions): A
   const content: Record<string, unknown> = { document, mimetype: opts.mimetype };
   if (opts.fileName !== undefined) content.fileName = opts.fileName;
   if (opts.caption !== undefined) content.caption = opts.caption;
-  const contextInfo = contextFor(opts);
+  const contextInfo = buildContextInfo(opts);
   if (contextInfo) content.contextInfo = contextInfo;
   return content as AnyMessageContent;
+}
+
+export function buildAlbum(opts: AlbumConfig = {}): AnyMessageContent {
+  const contextInfo = buildContextInfo(opts);
+  const album: { expectedImageCount?: number; expectedVideoCount?: number } = {};
+  if (opts.expectedImageCount !== undefined) album.expectedImageCount = opts.expectedImageCount;
+  if (opts.expectedVideoCount !== undefined) album.expectedVideoCount = opts.expectedVideoCount;
+  return contextInfo ? { album, contextInfo } : { album };
+}
+
+export function buildAlbumImage(
+  image: WAMediaUpload,
+  parent: WAMessage | WAMessageKey,
+  opts: ImageOptions = {},
+): AnyMessageContent {
+  const base = buildImage(image, opts);
+  const parentKey = 'key' in parent ? parent.key : parent;
+  return { ...base, association: { type: 'MEDIA_ALBUM', parent: parentKey } } as AnyMessageContent;
+}
+
+export function buildAlbumVideo(
+  video: WAMediaUpload,
+  parent: WAMessage | WAMessageKey,
+  opts: VideoOptions = {},
+): AnyMessageContent {
+  const base = buildVideo(video, opts);
+  const parentKey = 'key' in parent ? parent.key : parent;
+  return { ...base, association: { type: 'MEDIA_ALBUM', parent: parentKey } } as AnyMessageContent;
 }
