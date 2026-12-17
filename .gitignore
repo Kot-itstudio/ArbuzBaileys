@@ -1,10 +1,12 @@
 node_modules/
 dist/
+docs/api/
 coverage/
 .vitest/
 *.log
 .env
 .env.*
+!.env.example
 auth/
 data/
 .DS_Store

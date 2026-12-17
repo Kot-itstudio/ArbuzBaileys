@@ -9,9 +9,9 @@ await client.send(to, buildText('Text with a mention', { mentions: [to] }));
 await client.send(
   to,
   buildLinkPreview(
-    'Docs: https://github.com/Kot-itstudio/ArbBaileys',
-    'https://github.com/Kot-itstudio/ArbBaileys',
-    'ArbBaileys',
+    'Docs: https://github.com/Kot-itstudio/ArbuzBaileys',
+    'https://github.com/Kot-itstudio/ArbuzBaileys',
+    'ArbuzBaileys',
     'Typed Baileys toolkit',
   ),
 );

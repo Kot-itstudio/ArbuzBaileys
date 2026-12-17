@@ -1,13 +1,12 @@
 arbuz-baileys
 Copyright (c) 2026 MisterArbuz / Kot-itstudio
 
-This project is a fork of Baileys 7.0.0-rc14
-(https://github.com/WhiskeySockets/Baileys), Copyright (c) 2025 Rajeh Taher/WhiskeySockets,
-licensed under the MIT License (see LICENSE-BAILEYS). The upstream source is vendored in src/
-(Defaults, Signal, Socket, Types, Utils, WABinary, WAM, WAUSync, baileys.ts) and WAProto/.
-Local changes to upstream files: explicit .js import specifiers, libsignal subpath imports,
-Crypto.Decipheriv type in Utils/messages-media.ts.
+This project is an independent fork of WhiskeySockets/Baileys (v7.2.3)
+(https://github.com/WhiskeySockets/Baileys), Copyright (c) 2025 Rajeh Taher / WhiskeySockets,
+licensed under the MIT License (see LICENSE-BAILEYS).
 
-Portions of message-building logic may be derived from community forks
-(Itsukichann/Baileys, zervidas/baileys-pro). Their copyright notices will be
-added here when code is actually copied.
+The upstream Baileys source is integrated in src/ (Defaults, Signal, Socket, Types,
+Utils, WABinary, WAM, WAUSync, baileys.ts) using baileys-core, protococktail, and libsignal.
+Local adjustments to upstream files: explicit .js import specifiers for NodeNext resolution,
+Node `override` modifiers on EventEmitter/Error subclasses, Crypto.Decipheriv typing in
+Utils/messages-media.ts, and optional dynamic import typing in Utils/media-image.ts.
