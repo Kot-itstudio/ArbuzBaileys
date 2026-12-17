@@ -20,6 +20,8 @@ export type {
 } from './client/create-client.js';
 export { SendQueue, nextSendDelayMs, resolveSendQueueOptions } from './client/send-queue.js';
 export type { SendQueueOptions, SendQueueStats, ResolvedSendQueueOptions } from './client/send-queue.js';
+export { resolveAntiBanOptions, typingDelayMs } from './client/anti-ban.js';
+export type { AntiBanOptions, ResolvedAntiBanOptions } from './client/anti-ban.js';
 export { createLogger } from './client/logger.js';
 export type { CreateLoggerOptions } from './client/logger.js';
 export { unwrapMessage, isViewOnceMessage } from './client/message.js';

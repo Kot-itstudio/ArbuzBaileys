@@ -21,6 +21,8 @@ import type {
   WASocket,
 } from '../baileys.js';
 import { getSenderJid, isSameUser } from './jid.js';
+import { resolveAntiBanOptions, typingDelayMs } from './anti-ban.js';
+import type { AntiBanOptions } from './anti-ban.js';
 import { classifyDisconnect, computeDelayMs } from './backoff.js';
 import { interactiveNodes, wrapInteractive } from './envelope.js';
 import { FORWARDED_EVENTS } from './events.js';
@@ -77,6 +79,7 @@ export interface CreateClientOptions {
   reconnect?: ReconnectOptions;
   calls?: CallOptions;
   sendQueue?: SendQueueOptions;
+  antiBan?: AntiBanOptions;
   socketConfig?: Omit<UserFacingSocketConfig, 'auth'>;
 }
 
@@ -154,6 +157,7 @@ export async function createClient(options: CreateClientOptions): Promise<ArbCli
   const resetOnBadSession = options.reconnect?.resetOnBadSession ?? true;
   const resetOnLoggedOut = options.reconnect?.resetOnLoggedOut ?? false;
   const queue = new SendQueue(options.sendQueue);
+  const antiBan = resolveAntiBanOptions(options.antiBan);
 
   const emitter = new EventEmitter();
   emitter.setMaxListeners(100);
@@ -426,7 +430,22 @@ export async function createClient(options: CreateClientOptions): Promise<ArbCli
       });
     },
     send(jid, content, opts) {
-      return queue.enqueue(() => requireSocket().sendMessage(jid, content, opts), jid);
+      return queue.enqueue(async () => {
+        const target = requireSocket();
+        const text = antiBan.typingSimulation ? extractText(content) : undefined;
+        if (!text || !isPresenceTarget(jid) || typeof target.sendPresenceUpdate !== 'function') {
+          return target.sendMessage(jid, content, opts);
+        }
+        await target.sendPresenceUpdate('composing', jid).catch(() => undefined);
+        try {
+          await new Promise<void>((resolve) =>
+            setTimeout(resolve, typingDelayMs(text.length, antiBan)),
+          );
+          return await target.sendMessage(jid, content, opts);
+        } finally {
+          await target.sendPresenceUpdate('paused', jid).catch(() => undefined);
+        }
+      }, jid);
     },
     sendRaw(jid, message) {
       return queue.enqueue(async () => {
@@ -575,4 +594,19 @@ export async function createClient(options: CreateClientOptions): Promise<ArbCli
   };
 
   return client;
+}
+
+function extractText(content: AnyMessageContent): string | undefined {
+  if (!content || typeof content !== 'object') return undefined;
+  const candidate = content as { text?: unknown; edit?: unknown; react?: unknown; delete?: unknown };
+  if (candidate.edit !== undefined || candidate.react !== undefined || candidate.delete !== undefined) {
+    return undefined;
+  }
+  return typeof candidate.text === 'string' && candidate.text.length > 0 ? candidate.text : undefined;
+}
+
+function isPresenceTarget(jid: string): boolean {
+  return (
+    jid !== 'status@broadcast' && !jid.endsWith('@newsletter') && !jid.endsWith('@broadcast')
+  );
 }

@@ -861,3 +861,80 @@ describe('createClient v0.2 features', () => {
     expect(client.status).toBe('closed');
   });
 });
+
+describe('createClient anti-ban typing simulation', () => {
+  const jid = '79991234567@s.whatsapp.net';
+
+  it('does not send presence updates by default', async () => {
+    const client = await createClient({
+      authDir: './auth/test',
+      sendQueue: { minGapMs: 0, jitterMs: 0 },
+    });
+    const sock = lastSocket();
+
+    await client.send(jid, { text: 'hello' });
+
+    expect(sock.sendPresenceUpdate).not.toHaveBeenCalled();
+    expect(sock.sendMessage).toHaveBeenCalledWith(jid, { text: 'hello' }, undefined);
+    client.close();
+  });
+
+  it('shows composing before a text and paused after it', async () => {
+    const client = await createClient({
+      authDir: './auth/test',
+      sendQueue: { minGapMs: 0, jitterMs: 0 },
+      antiBan: { typingSimulation: true, typingBaseMs: 1, typingPerCharMs: 0, typingMaxMs: 1 },
+    });
+    const sock = lastSocket();
+
+    await client.send(jid, { text: 'hello' });
+
+    expect(sock.sendPresenceUpdate.mock.calls).toEqual([
+      ['composing', jid],
+      ['paused', jid],
+    ]);
+    expect(sock.sendMessage).toHaveBeenCalledTimes(1);
+    expect(sock.sendPresenceUpdate.mock.invocationCallOrder[0]).toBeLessThan(
+      sock.sendMessage.mock.invocationCallOrder[0]!,
+    );
+    expect(sock.sendMessage.mock.invocationCallOrder[0]).toBeLessThan(
+      sock.sendPresenceUpdate.mock.invocationCallOrder[1]!,
+    );
+    client.close();
+  });
+
+  it('skips presence for media, edits and broadcast targets', async () => {
+    const client = await createClient({
+      authDir: './auth/test',
+      sendQueue: { minGapMs: 0, jitterMs: 0 },
+      antiBan: { typingSimulation: true, typingBaseMs: 1, typingPerCharMs: 0, typingMaxMs: 1 },
+    });
+    const sock = lastSocket();
+
+    await client.send(jid, { image: { url: 'https://example.com/a.png' } });
+    await client.send('status@broadcast', { text: 'status' });
+    await client.edit({ remoteJid: jid, id: 'MSGID' }, 'edited');
+
+    expect(sock.sendPresenceUpdate).not.toHaveBeenCalled();
+    expect(sock.sendMessage).toHaveBeenCalledTimes(3);
+    client.close();
+  });
+
+  it('clears the composing state when sending fails', async () => {
+    const client = await createClient({
+      authDir: './auth/test',
+      sendQueue: { minGapMs: 0, jitterMs: 0 },
+      antiBan: { typingSimulation: true, typingBaseMs: 1, typingPerCharMs: 0, typingMaxMs: 1 },
+    });
+    const sock = lastSocket();
+    sock.sendMessage.mockRejectedValueOnce(new Error('send failed'));
+
+    await expect(client.send(jid, { text: 'hello' })).rejects.toThrow('send failed');
+
+    expect(sock.sendPresenceUpdate.mock.calls).toEqual([
+      ['composing', jid],
+      ['paused', jid],
+    ]);
+    client.close();
+  });
+});
