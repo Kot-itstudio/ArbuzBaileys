@@ -3,7 +3,8 @@ import { mkdtemp, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { useMultiFileAuthState } from '../src/index.js';
+import { getBizNodeForMessage } from '../src/Utils/interactive-messages.js';
+import { areJidsSameUser, isLidUser, isPnUser, jidDecode } from '../src/WABinary/jid-utils.js';
 
 type FakeSocket = {
   ev: EventEmitter;
@@ -11,12 +12,17 @@ type FakeSocket = {
   user: { id: string } | undefined;
   requestPairingCode: ReturnType<typeof vi.fn>;
   sendMessage: ReturnType<typeof vi.fn>;
+  sendPresenceUpdate: ReturnType<typeof vi.fn>;
   relayMessage: ReturnType<typeof vi.fn>;
   rejectCall: ReturnType<typeof vi.fn>;
   end: ReturnType<typeof vi.fn>;
 };
 
-const h = vi.hoisted(() => ({ sockets: [] as FakeSocket[] }));
+const h = vi.hoisted(() => ({
+  sockets: [] as FakeSocket[],
+  sqliteClose: vi.fn(),
+  sqliteSaveCreds: vi.fn(async () => undefined),
+}));
 
 vi.mock('../src/baileys.js', () => ({
   DisconnectReason: {
@@ -37,6 +43,7 @@ vi.mock('../src/baileys.js', () => ({
       user: { id: '79991234567:1@s.whatsapp.net' },
       requestPairingCode: vi.fn(async () => 'abcd1234'),
       sendMessage: vi.fn(),
+      sendPresenceUpdate: vi.fn(async () => undefined),
       relayMessage: vi.fn(async () => 'MSGID'),
       rejectCall: vi.fn(async () => undefined),
       end: vi.fn(),
@@ -48,13 +55,29 @@ vi.mock('../src/baileys.js', () => ({
     state: { creds: {} },
     saveCreds: vi.fn(),
   })),
+  useSqliteAuthState: vi.fn(async () => ({
+    state: { creds: {} },
+    saveCreds: h.sqliteSaveCreds,
+    close: h.sqliteClose,
+  })),
   generateWAMessageFromContent: vi.fn((_jid: string, message: unknown) => ({
     message,
     key: { id: 'MSGID' },
   })),
-  jidNormalizedUser: (jid: string) => jid.split(':')[0],
+  getBizNodeForMessage,
+  areJidsSameUser,
+  isLidUser,
+  isPnUser,
+  jidDecode,
+  jidNormalizedUser: (jid: string) => {
+    const [left, right] = jid.split('@');
+    if (!left || !right) return jid;
+    const user = left.split(':')[0];
+    return `${user}@${right}`;
+  },
 }));
 
+const { useMultiFileAuthState, useSqliteAuthState } = await import('../src/baileys.js');
 const { createClient } = await import('../src/client/create-client.js');
 
 beforeEach(() => {
@@ -131,7 +154,19 @@ describe('createClient pairing code', () => {
 });
 
 describe('createClient raw sends', () => {
-  const bizNode = {
+  const interactiveBizNode = {
+    tag: 'biz',
+    attrs: {},
+    content: [
+      {
+        tag: 'interactive',
+        attrs: { type: 'native_flow', v: '1' },
+        content: [{ tag: 'native_flow', attrs: { name: 'mixed' } }],
+      },
+    ],
+  };
+
+  const listBizNode = {
     tag: 'biz',
     attrs: {
       actual_actors: '2',
@@ -139,19 +174,12 @@ describe('createClient raw sends', () => {
       privacy_mode_ts: expect.any(String),
     },
     content: [
-      {
-        tag: 'engagement',
-        attrs: { customer_service_state: 'open', conversation_state: 'open' },
-      },
-      {
-        tag: 'interactive',
-        attrs: { type: 'native_flow', v: '1' },
-        content: [{ tag: 'native_flow', attrs: { v: '9', name: 'mixed' }, content: [] }],
-      },
+      { tag: 'list', attrs: { type: 'product_list', v: '2' } },
+      { tag: 'quality_control', attrs: { source_type: 'third_party' } },
     ],
   };
 
-  it('attaches the mfsavana biz/native_flow node to interactive content', async () => {
+  it('attaches the native_flow biz node to interactive content', async () => {
     const client = await createClient({
       authDir: './auth/test',
       sendQueue: { minGapMs: 0, jitterMs: 0 },
@@ -168,7 +196,7 @@ describe('createClient raw sends', () => {
       { additionalNodes: unknown[] },
     ];
     expect(message.interactiveMessage).toBeDefined();
-    expect(options.additionalNodes).toEqual([bizNode]);
+    expect(options.additionalNodes).toEqual([interactiveBizNode]);
     client.close();
   });
 
@@ -190,11 +218,11 @@ describe('createClient raw sends', () => {
       unknown,
       { additionalNodes: unknown[] },
     ];
-    expect(options.additionalNodes).toEqual([bizNode]);
+    expect(options.additionalNodes).toEqual([interactiveBizNode]);
     client.close();
   });
 
-  it('attaches a native_flow node to legacy list messages', async () => {
+  it('attaches a hosted list node to legacy list messages', async () => {
     const client = await createClient({
       authDir: './auth/test',
       sendQueue: { minGapMs: 0, jitterMs: 0 },
@@ -210,7 +238,7 @@ describe('createClient raw sends', () => {
       unknown,
       { additionalNodes: unknown[] },
     ];
-    expect(options.additionalNodes).toEqual([bizNode]);
+    expect(options.additionalNodes).toEqual([listBizNode]);
     client.close();
   });
 
@@ -306,7 +334,7 @@ describe('createClient raw sends', () => {
     expect(inner?.messageContextInfo?.deviceListMetadataVersion).toBe(2);
     expect(inner?.messageContextInfo?.messageSecret).toBeInstanceOf(Uint8Array);
     expect(inner?.messageContextInfo?.messageSecret).toHaveLength(32);
-    expect(options.additionalNodes).toEqual([bizNode]);
+    expect(options.additionalNodes).toEqual([interactiveBizNode]);
     client.close();
   });
 
@@ -664,5 +692,172 @@ describe('createClient calls', () => {
 
     expect(sock.rejectCall).not.toHaveBeenCalled();
     client.close();
+  });
+});
+
+describe('createClient v0.2 features', () => {
+  it('supports sqlitePath auth and closes sqlite handle on close()', async () => {
+    const client = await createClient({ sqlitePath: './data/test.sqlite' });
+    expect(useSqliteAuthState).toHaveBeenCalledWith({ dbPath: './data/test.sqlite' });
+    client.close();
+    expect(h.sqliteClose).toHaveBeenCalled();
+  });
+
+  it('tracks status and resolves waitForOpen()', async () => {
+    const client = await createClient({ authDir: './auth/test' });
+    expect(client.status).toBe('connecting');
+    const waiter = client.waitForOpen(1000);
+    lastSocket().ev.emit('connection.update', { connection: 'open' });
+    await expect(waiter).resolves.toBeUndefined();
+    expect(client.status).toBe('open');
+    client.close();
+    expect(client.status).toBe('closed');
+  });
+
+  it('withTyping sends composing then paused even on error', async () => {
+    const client = await createClient({ authDir: './auth/test' });
+    const sock = lastSocket();
+    await expect(
+      client.withTyping('79991234567@s.whatsapp.net', async () => {
+        throw new Error('boom');
+      }),
+    ).rejects.toThrow('boom');
+    expect(sock.sendPresenceUpdate).toHaveBeenNthCalledWith(
+      1,
+      'composing',
+      '79991234567@s.whatsapp.net',
+    );
+    expect(sock.sendPresenceUpdate).toHaveBeenLastCalledWith(
+      'paused',
+      '79991234567@s.whatsapp.net',
+    );
+    client.close();
+  });
+
+  it('waitForMessage resolves on matching incoming notify message', async () => {
+    const client = await createClient({ authDir: './auth/test' });
+    const sock = lastSocket();
+    const promise = client.waitForMessage('79991234567@s.whatsapp.net', { timeoutMs: 1000 });
+
+    sock.ev.emit('messages.upsert', {
+      type: 'notify',
+      messages: [
+        {
+          key: { remoteJid: '79991234567@s.whatsapp.net', id: 'm1', fromMe: false },
+          message: { conversation: 'hello' },
+        },
+      ],
+    });
+
+    const msg = await promise;
+    expect(msg.key.id).toBe('m1');
+    client.close();
+  });
+
+  it('broadcast isolates per-recipient errors and invokes onProgress', async () => {
+    const client = await createClient({
+      authDir: './auth/test',
+      sendQueue: { minGapMs: 0, jitterMs: 0 },
+    });
+    const sock = lastSocket();
+    sock.sendMessage
+      .mockResolvedValueOnce({ key: { id: 'ok1' } })
+      .mockRejectedValueOnce(new Error('failed'));
+
+    const progress: number[] = [];
+    const results = await client.broadcast(
+      ['1@s.whatsapp.net', '2@s.whatsapp.net'],
+      { text: 'hi' },
+      { onProgress: (done) => progress.push(done) },
+    );
+
+    expect(progress).toEqual([1, 2]);
+    expect(results[0]?.ok).toBe(true);
+    expect(results[1]?.ok).toBe(false);
+    client.close();
+  });
+
+  it('cleans up old socket listeners on reconnect so closed old sockets cannot re-trigger', async () => {
+    const client = await createClient({
+      authDir: './auth/test',
+      reconnect: { baseDelayMs: 1, maxDelayMs: 1 },
+    });
+    const first = lastSocket();
+    first.ev.emit('connection.update', {
+      connection: 'close',
+      lastDisconnect: { error: { output: { statusCode: 428 } } },
+    });
+    await vi.waitFor(() => expect(h.sockets.length).toBe(2), { timeout: 2000 });
+
+    first.ev.emit('connection.update', {
+      connection: 'close',
+      lastDisconnect: { error: { output: { statusCode: 401 } } },
+    });
+    expect(client.status).not.toBe('closed');
+    client.close();
+  });
+
+  it('filters waitForMessage by sender in groups, tracks stats(), and exposes reply/react/edit/delete shortcuts', async () => {
+    const client = await createClient({
+      authDir: './auth/test',
+      sendQueue: { minGapMs: 0, jitterMs: 0 },
+    });
+    const sock = lastSocket();
+    const waitPromise = client.waitForMessage('120363999@g.us', {
+      sender: '15550002222@s.whatsapp.net',
+      timeoutMs: 1000,
+    });
+
+    sock.ev.emit('messages.upsert', {
+      type: 'notify',
+      messages: [
+        {
+          key: { remoteJid: '120363999@g.us', participant: '15550001111@s.whatsapp.net', id: 'wrong', fromMe: false },
+          message: { conversation: 'other user' },
+        },
+        {
+          key: { remoteJid: '120363999@g.us', participant: '15550002222@s.whatsapp.net', id: 'right', fromMe: false },
+          message: { conversation: 'expected user' },
+        },
+      ],
+    });
+
+    const received = await waitPromise;
+    expect(received.key.id).toBe('right');
+
+    await client.reply(received, 'got it');
+    await client.react(received, '🔥');
+    await client.edit(received.key, 'edited text');
+    await client.deleteMessage(received.key);
+
+    expect(sock.sendMessage).toHaveBeenCalledWith(
+      '120363999@g.us',
+      { text: 'got it' },
+      expect.objectContaining({ quoted: received }),
+    );
+    expect(sock.sendMessage).toHaveBeenCalledWith(
+      '120363999@g.us',
+      { react: { text: '🔥', key: received.key } },
+      undefined,
+    );
+    expect(sock.sendMessage).toHaveBeenCalledWith(
+      '120363999@g.us',
+      { text: 'edited text', edit: received.key },
+      undefined,
+    );
+    expect(sock.sendMessage).toHaveBeenCalledWith(
+      '120363999@g.us',
+      { delete: received.key },
+      undefined,
+    );
+
+    const stats = client.stats();
+    expect(stats.status).toBe('connecting');
+    expect(stats.queue.completed).toBe(4);
+    expect(stats.queue.pending).toBe(0);
+
+    client.close();
+    client.close(); // idempotent second call
+    expect(client.status).toBe('closed');
   });
 });
