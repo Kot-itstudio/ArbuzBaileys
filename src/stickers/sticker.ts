@@ -12,6 +12,7 @@ import { downloadIncomingMedia, getIncomingMediaInfo } from '../messages/incomin
 import { buildContextInfo } from '../messages/text.js';
 import { injectStickerExif } from './exif.js';
 import type { StickerExifMetadata } from './exif.js';
+import { normalizeStickerSound } from './sound.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -34,6 +35,8 @@ export interface StickerBuilderOptions extends StickerExifMetadata {
   maxDurationSec?: number;
   animated?: boolean;
   sound?: WAMediaUpload;
+  /** Transcode the sound to Ogg Opus and enforce the WhatsApp limits (default `true`). */
+  normalizeSound?: boolean;
   ffmpegPath?: string;
 }
 
@@ -362,7 +365,12 @@ export class Sticker {
       width: STICKER_SIZE,
       height: STICKER_SIZE,
     };
-    if (this.options.sound) payload.sound = this.options.sound;
+    if (this.options.sound) {
+      payload.sound =
+        this.options.normalizeSound === false
+          ? this.options.sound
+          : await normalizeStickerSound(this.options.sound, { ffmpegPath: this.options.ffmpegPath });
+    }
     if (contextInfo) payload.contextInfo = contextInfo;
     return payload as AnyMessageContent;
   }

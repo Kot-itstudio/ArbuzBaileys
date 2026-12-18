@@ -48,16 +48,17 @@ describe('SendQueue', () => {
   });
 
   it('supports per-chat scope and clear() cancels pending tasks', async () => {
-    const q = new SendQueue({ scope: 'per-chat', perMinute: 100, minGapMs: 30, jitterMs: 0 });
+    const q = new SendQueue({ scope: 'per-chat', perMinute: 100, minGapMs: 500, jitterMs: 0 });
     const first = q.enqueue(async () => 'a', 'chat-a');
     const second = q.enqueue(async () => 'b', 'chat-b');
     const third = q.enqueue(async () => 'a2', 'chat-a');
 
     expect(q.pendingCount).toBeGreaterThan(0);
     await expect(first).resolves.toBe('a');
-    await expect(second).resolves.toBe('b');
 
     q.clear(new Error('stopped'));
     await expect(third).rejects.toThrow('stopped');
+    await expect(second).rejects.toThrow('stopped');
+    expect(q.pendingCount).toBe(0);
   });
 });

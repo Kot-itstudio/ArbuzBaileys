@@ -105,7 +105,7 @@ describe('Sticker EXIF & Studio', () => {
       sound,
     });
     // Call toMessage without transform options so raw WebP passes straight to EXIF injector
-    const simple = new Sticker(raw, { pack: 'SoundPack', author: 'Me', sound });
+    const simple = new Sticker(raw, { pack: 'SoundPack', author: 'Me', sound, normalizeSound: false });
     const msg = (await simple.toMessage()) as {
       sticker: Buffer;
       sound?: Buffer;

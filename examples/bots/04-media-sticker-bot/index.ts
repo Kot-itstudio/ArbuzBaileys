@@ -1,4 +1,3 @@
-import { existsSync } from 'node:fs';
 import process from 'node:process';
 import {
   buildAlbum,
@@ -93,25 +92,31 @@ bot.command('exif', { description: 'Reply to a sticker to inspect EXIF metadata'
   await ctx.reply(meta ? JSON.stringify(meta, null, 2) : 'No WhatsApp EXIF metadata found.');
 });
 
-bot.command('soundsticker', { description: 'Reply to an image to create a sound sticker (uses WA_AUDIO)' }, async (ctx) => {
-  const audioPath = process.env.WA_AUDIO;
-  if (!audioPath || !existsSync(audioPath)) {
-    await ctx.reply('Set WA_AUDIO to an OGG Opus or MP4/M4A file (<= 1 MB, <= 30s).');
+bot.command('soundsticker', { description: 'Ответьте на фото или видео — бот сделает звуковой стикер (звук из WA_AUDIO или путь/URL в аргументе)' }, async (ctx) => {
+  const audioSource = ctx.rawArgs.trim() || process.env.WA_AUDIO;
+  if (!audioSource) {
+    await ctx.reply('Укажите файл или URL звука: /soundsticker ./effect.mp3 — или задайте WA_AUDIO.');
     return;
   }
   const info = getIncomingMediaInfo(ctx.targetMessage);
-  if (!info || info.kind !== 'image') {
-    await ctx.reply('Reply to an image with /soundsticker');
+  if (!info || (info.kind !== 'image' && info.kind !== 'video')) {
+    await ctx.reply('Ответьте на фото или видео командой /soundsticker.');
     return;
   }
 
-  const sticker = await Sticker.fromMessage(ctx.targetMessage, {
-    client,
-    pack: 'Sound Stickers',
-    author: 'ArbuzBaileys',
-    sound: { url: audioPath },
-  });
-  await ctx.send(await sticker.toMessage({ quoted: ctx.message, userJid: client.socket.user?.id }));
+  try {
+    const sticker = await Sticker.fromMessage(ctx.targetMessage, {
+      client,
+      pack: 'Sound Stickers',
+      author: 'ArbuzBaileys',
+      sound: { url: audioSource },
+    });
+    await ctx.withTyping(async () => {
+      await ctx.send(await sticker.toMessage({ quoted: ctx.message, userJid: client.socket.user?.id }));
+    });
+  } catch (error) {
+    await ctx.reply(`Не удалось создать звуковой стикер: ${error instanceof Error ? error.message : String(error)}`);
+  }
 });
 
 bot.command('save', { description: 'Reply to any media (including view-once) to save it to ./data/' }, async (ctx) => {

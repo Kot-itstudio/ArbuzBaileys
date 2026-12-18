@@ -64,20 +64,35 @@ await client.send(jid, await animated.toMessage());
 
 ## Звуковые стикеры (Baileys v7.2.2+)
 
-Прикрепите аудиофайл OGG Opus или MP4/M4A (не более **1 МБ** и **30 секунд**), чтобы создать звуковой стикер WhatsApp:
+Прикрепите аудиофайл, чтобы создать звуковой стикер WhatsApp:
 
 ```ts
 const soundSticker = new Sticker('./image.png', {
   pack: 'Sound Pack',
   author: 'ArbuzBot',
-  sound: { url: './effect.ogg' },
+  sound: { url: './effect.mp3' }, // файл, URL, Buffer или поток
 });
 
 await client.send(jid, await soundSticker.toMessage());
 ```
 
+`Sticker.toMessage()` автоматически нормализует звук через `ffmpeg`:
+
+- MP3, WAV, M4A, AAC, FLAC, OGG Vorbis, видеодорожки и любые другие форматы преобразуются в **моно Ogg Opus** (`audio/ogg; codecs=opus`);
+- звук длиннее **30 секунд** обрезается до 30 секунд;
+- если файл больше **1 МБ**, он перекодируется с меньшим битрейтом (64 → 48 → 32 → 24 → 16 → 12 кбит/с);
+- готовый Ogg Opus или MP4/M4A, который уже укладывается в лимиты, передаётся без изменений и без вызова `ffmpeg`.
+
+Для нормализации нужен `ffmpeg` в `PATH` (или переменная `FFMPEG_PATH`, либо опция `ffmpegPath`). Отключить нормализацию можно опцией `normalizeSound: false` — тогда звук уйдёт как есть, а ограничения проверит сама отправка. Функцию можно вызвать и отдельно:
+
+```ts
+import { normalizeStickerSound } from 'arbuz-baileys/stickers';
+
+const opus = await normalizeStickerSound(await readFile('./voice.mp3'));
+```
+
 > [!NOTE]
-> WhatsApp автоматически удаляет звук из стикеров, отправляемых в каналы/рассылки, в статусы и в чаты с ботами/Meta AI (`canCarryStickerSound`).
+> WhatsApp не прикрепляет звук к стикерам, отправляемым в каналы/рассылки, в статусы и в чаты с ботами/Meta AI (`canCarryStickerSound`). При попытке отправки такого стикера клиент вернёт ошибку. Готовый пример: `examples/11-sound-sticker.ts` и `/soundsticker` в `examples/bots/04-media-sticker-bot`.
 
 ## Кража и чтение EXIF-метаданных
 
