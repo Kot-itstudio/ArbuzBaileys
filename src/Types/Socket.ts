@@ -107,6 +107,14 @@ export type SocketConfig = {
 	pushName?: string
 	/** agent used for fetch requests -- uploading/downloading media */
 	fetchAgent?: Agent
+	/**
+	 * Force the host used to download media and app-state blobs instead of the
+	 * first `media_conn` host WhatsApp returns. Useful when the assigned CDN
+	 * shard is unreachable on the current network but another WhatsApp media
+	 * host (for example `mmg.whatsapp.net`) works. Uploads keep using the
+	 * server-provided hosts.
+	 */
+	mediaHost?: string
 	/** should the QR be printed in the terminal
 	 * @deprecated This feature has been removed
 	 */

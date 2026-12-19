@@ -371,7 +371,9 @@ export const makeSocket = (config: SocketConfig) => {
 					fetchDate: new Date()
 				}
 				logger.debug('fetched media conn')
-				if (node.hosts[0]) {
+				if (config.mediaHost) {
+					mediaHost = config.mediaHost
+				} else if (node.hosts[0]) {
 					mediaHost = node.hosts[0].hostname
 				}
 
